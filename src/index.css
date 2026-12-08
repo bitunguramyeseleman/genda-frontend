@@ -96,3 +96,59 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* GendaCom: moving photo gallery */
+
+.genda-photo-marquee {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.genda-photo-track {
+  display: flex;
+  width: max-content;
+  animation: genda-photo-scroll 48s linear infinite;
+  will-change: transform;
+}
+
+.genda-photo-group {
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  padding-right: 16px;
+}
+
+@keyframes genda-photo-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Guhagarika animation igihe umuntu ayegereje na mouse */
+.genda-photo-marquee:hover .genda-photo-track {
+  animation-play-state: paused;
+}
+
+/* Kugabanya animations ku bantu batabishaka */
+@media (prefers-reduced-motion: reduce) {
+  .genda-photo-track {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .genda-photo-marquee {
+    overflow-x: auto;
+  }
+}
+
+/* Mobile photo sizes */
+@media (max-width: 640px) {
+  .genda-photo-track {
+    animation-duration: 38s;
+  }
+}

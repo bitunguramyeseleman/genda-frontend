@@ -1,3 +1,4 @@
+
 export function calculateDistance(
   lat1,
   lon1,
@@ -32,18 +33,27 @@ export function findNearestStations(
   stations,
   limit = 5
 ) {
-  if (!userLocation || !Array.isArray(stations)) {
+  if (
+    !userLocation ||
+    !Array.isArray(stations)
+  ) {
     return []
   }
 
   return stations
-    .filter(
-      (station) =>
-        station.latitude != null &&
-        station.longitude != null
-    )
+    .filter((station) => {
+      return (
+        station.latitude !== null &&
+        station.latitude !== undefined &&
+        station.longitude !== null &&
+        station.longitude !== undefined &&
+        Number.isFinite(Number(station.latitude)) &&
+        Number.isFinite(Number(station.longitude))
+      )
+    })
     .map((station) => ({
       ...station,
+
       distance: calculateDistance(
         userLocation.latitude,
         userLocation.longitude,

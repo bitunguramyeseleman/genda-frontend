@@ -1,144 +1,451 @@
+
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+
+import { Link, useNavigate } from 'react-router'
+
+import { useQuery } from '@tanstack/react-query'
 
 import {
-  Search,
-  MapPin,
-  CalendarDays,
+  motion,
+  useReducedMotion,
+} from 'motion/react'
+
+import {
+  ArrowRight,
   BusFront,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Search,
   ShieldCheck,
   Ticket,
-  Clock3,
-  ArrowRight,
 } from 'lucide-react'
+
+import api from '../lib/api'
+
+import AdaptiveMap from '../components/maps/AdaptiveMap'
+
+import StationAutocomplete from '../components/StationAutocomplete'
+
+import {
+  useLocation as useGeoLocation,
+} from '../context/LocationContext'
+
+import {
+  findNearestStations,
+} from '../utils/geo'
+
+// Amafoto yo kugerageza design
+const travelPhotos = [
+  {
+    id: 'bus-kigali',
+    title: 'Ingendo zo mu Rwanda',
+    subtitle: 'Bisi n’imihanda',
+    image:
+      'https://images.squarespace-cdn.com/content/v1/65a17d6335ed8079ddfc87f9/e860e70d-b4a3-4df6-85e3-e7c1b1c9b8b1/basigo-rwanda-hero..jpg?format=2500w',
+    alt: 'Bisi yo mu Rwanda igenda ku muhanda',
+  },
+  {
+    id: 'ritco',
+    title: 'Gare n’imodoka',
+    subtitle: 'Gisenyi',
+    image:
+      'https://wideangledreams.com/wp-content/uploads/2021/12/Ritco-Bus-to-Gisenyi-750x500.jpg',
+    alt: 'Bisi ihagaze kuri gare',
+  },
+  {
+    id: 'lake-kivu',
+    title: 'Lake Kivu',
+    subtitle: 'Uburengerazuba',
+    image:
+      'https://images.squarespace-cdn.com/content/v1/5db38116924a603ce084046c/1586537075694-T5ELIVRNCXLRJYZWCPHK/20200314-843A0157.jpg?format=1500w',
+    alt: 'Ikiyaga n’imisozi y’u Rwanda',
+  },
+  {
+    id: 'rwanda-hills',
+    title: 'Imisozi y’u Rwanda',
+    subtitle: 'Urugendo rwiza',
+    image:
+      'https://assets.hotelplan.com/myassets/webimages/110/1102459.jpg',
+    alt: 'Imisozi n’ikiyaga mu Rwanda',
+  },
+  {
+    id: 'kivu-road',
+    title: 'Imihanda y’u Rwanda',
+    subtitle: 'Urugendo rugana ku kiyaga',
+    image:
+      'https://static.wixstatic.com/media/d62009_2e2d26c0d00e471a99403026064ac997~mv2.jpg/v1/fill/w_980%2Ch_654%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/umuhanda_wa_kivu_belt_wakemuye_ibibazo_by_ingendo_kuva_i_rubavu_kugera_i_rusizi.jpg',
+    alt: 'Umuhanda wo mu Rwanda',
+  },
+]
+
+// Ifoto igenda hejuru no hasi
+function FloatingPhoto({
+  image,
+  title,
+  subtitle,
+  className,
+  duration = 7,
+  delay = 0,
+}) {
+  const shouldReduceMotion = useReducedMotion()
+
+  return (
+    <motion.div
+      initial={
+        shouldReduceMotion
+          ? false
+          : { opacity: 0, scale: 0.94 }
+      }
+      animate={
+        shouldReduceMotion
+          ? { opacity: 1, scale: 1 }
+          : {
+              opacity: 1,
+              scale: 1,
+              y: [0, -13, 0],
+            }
+      }
+      transition={{
+        duration: shouldReduceMotion ? 0 : duration,
+        delay: shouldReduceMotion ? 0 : delay,
+        repeat: shouldReduceMotion ? 0 : Infinity,
+        ease: 'easeInOut',
+      }}
+      whileHover={
+        shouldReduceMotion
+          ? undefined
+          : { scale: 1.035 }
+      }
+      className={`absolute overflow-hidden rounded-3xl border border-white/20 bg-slate-900 shadow-2xl ${className}`}
+    >
+
+      <img
+        src={image}
+        alt={title}
+        loading="eager"
+        decoding="async"
+        className="h-full w-full object-cover"
+      />
+
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#061323]/95 via-[#061323]/45 to-transparent p-4 pt-12">
+
+        <p className="font-display text-sm font-bold text-white">
+          {title}
+        </p>
+
+        <p className="mt-1 text-xs text-slate-300">
+          {subtitle}
+        </p>
+
+      </div>
+
+    </motion.div>
+  )
+}
+
+// Umurongo w'amafoto agenda
+function MovingPhotos() {
+  return (
+    <section className="py-10">
+
+      <div className="mx-auto mb-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">
+          Menya u Rwanda
+        </p>
+
+        <h2 className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">
+          Urugendo rwawe rutangirira hano
+        </h2>
+
+      </div>
+
+      <div
+        className="genda-photo-marquee"
+        aria-label="Amafoto y’ingendo n’ahantu ho mu Rwanda"
+      >
+
+        <div className="genda-photo-track">
+
+          {[0, 1].map((group) => (
+            <div
+              key={group}
+              className="genda-photo-group"
+              aria-hidden={group === 1}
+            >
+
+              {travelPhotos.map((photo) => (
+                <article
+                  key={`${group}-${photo.id}`}
+                  className="group relative h-40 w-64 shrink-0 overflow-hidden rounded-2xl sm:h-48 sm:w-80"
+                >
+
+                  <img
+                    src={photo.image}
+                    alt={group === 1 ? '' : photo.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+
+                  <div className="absolute bottom-0 left-0 p-4">
+
+                    <p className="font-display font-bold text-white">
+                      {photo.title}
+                    </p>
+
+                    <p className="mt-1 text-xs text-slate-300">
+                      {photo.subtitle}
+                    </p>
+
+                  </div>
+
+                </article>
+              ))}
+
+            </div>
+          ))}
+
+        </div>
+
+      </div>
+
+      <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        Shakisha ingendo, umenye ibigo, utegure urugendo rwawe.
+      </p>
+
+    </section>
+  )
+}
 
 function HomePage() {
   const navigate = useNavigate()
 
-  const [origin, setOrigin] = useState('')
-  const [destination, setDestination] = useState('')
+  const shouldReduceMotion = useReducedMotion()
+
+  const {
+    userLocation,
+    isLocating,
+    locationError,
+    requestLocation,
+    clearLocation,
+  } = useGeoLocation()
+
+  const [originStation, setOriginStation] = useState(null)
+
+  const [destinationStation, setDestinationStation] = useState(null)
+
   const [travelDate, setTravelDate] = useState('')
 
+  const [searchError, setSearchError] = useState('')
+
+  // Gusoma stations zose muri database
+  const stationsQuery = useQuery({
+    queryKey: ['stations', 'all'],
+
+    queryFn: async () => {
+      const response = await api.get('/stations')
+
+      return response.data.data || []
+    },
+
+    staleTime: 60 * 1000,
+    retry: 1,
+  })
+
+  const stations = stationsQuery.data || []
+
+  // Gare ziri hafi y'umugenzi
+  const nearestStations = userLocation
+    ? findNearestStations(userLocation, stations, 5)
+    : []
+
+  // Itariki y'uyu munsi mu gihe cy'umuntu
+  const today = new Date()
+
+  const minDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-')
+
+  // Gushaka urugendo ukoresheje IDs za stations
   function handleSearch(event) {
     event.preventDefault()
 
+    setSearchError('')
+
+    if (!originStation || !destinationStation) {
+      setSearchError(
+        'Hitamo gare uva n’iyo ujya.'
+      )
+      return
+    }
+
+    if (originStation.id === destinationStation.id) {
+      setSearchError(
+        'Gare uva n’iyo ujya ntibigomba kuba ari imwe.'
+      )
+      return
+    }
+
     const params = new URLSearchParams()
 
-    if (origin.trim()) params.set('ava', origin.trim())
-    if (destination.trim()) params.set('jya', destination.trim())
-    if (travelDate) params.set('itariki', travelDate)
+    params.set('originStationId', originStation.id)
+    params.set('destinationStationId', destinationStation.id)
+
+    params.set('originName', originStation.name)
+    params.set('destinationName', destinationStation.name)
+
+    if (travelDate) {
+      params.set('itariki', travelDate)
+    }
 
     navigate(`/ingendo?${params.toString()}`)
   }
 
   return (
-    <div>
+    <div className="overflow-hidden">
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#0B1220]">
+      {/* HERO SECTION */}
 
-        <div className="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-blue-600/20 blur-3xl" />
+      <section className="relative isolate overflow-hidden bg-[#071729] text-white">
 
-        <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-blue-600/20 blur-[100px]" />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-2 md:py-28 lg:px-8">
+        <div className="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[110px]" />
 
-          <div>
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-24 lg:px-8">
 
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-4 py-2 text-sm font-medium text-blue-300">
-              <BusFront size={16} />
-              Urugendo rwawe rutangirira hano
-            </span>
+          {/* HERO TEXT */}
 
-            <h1 className="mt-7 max-w-2xl text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <motion.div
+            initial={
+              shouldReduceMotion
+                ? false
+                : { opacity: 0, x: -30 }
+            }
+            animate={{ opacity: 1, x: 0 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.7,
+              ease: 'easeOut',
+            }}
+          >
+
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-300">
+
+              <BusFront size={17} />
+
+              URUGENDO RWAWE RUTANGIRIRA HANO
+
+            </div>
+
+            <h1 className="mt-7 max-w-2xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+
               Tembera u Rwanda
-              <span className="text-blue-500"> bitakugoye.</span>
+
+              <span className="block bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent">
+                bitakugoye.
+              </span>
+
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">
-              Shaka ibigo by’imodoka, gereranya ingendo,
-              hitamo aho uva n’aho ujya, ubone urugendo
-              rukubereye.
+              Shaka ibigo by’imodoka, uhitemo gare uva
+              n’iyo ujya, ugereranye ingendo kandi utegure
+              urugendo rwawe mu buryo bworoshye.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="mt-9 flex flex-wrap gap-4">
 
               <a
                 href="#shaka-urugendo"
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 font-semibold text-white transition hover:bg-blue-700"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-300 hover:-translate-y-1 hover:bg-blue-700"
               >
                 Shaka urugendo
                 <ArrowRight size={18} />
               </a>
 
-              <button
-                type="button"
-                onClick={() => navigate('/ibigo')}
-                className="rounded-xl border border-slate-600 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10"
+              <Link
+                to="/ibigo"
+                className="rounded-xl border border-white/20 bg-white/5 px-6 py-3.5 font-semibold text-white backdrop-blur transition-all duration-300 hover:border-blue-400 hover:bg-white/10"
               >
                 Reba ibigo
-              </button>
+              </Link>
 
             </div>
 
-          </div>
+            <div className="mt-10 flex flex-wrap gap-6 text-sm text-slate-300">
 
-          {/* Illustration Card */}
-          <div className="hidden md:block">
-
-            <div className="relative mx-auto max-w-md rounded-[2rem] border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur">
-
-              <div className="flex items-center justify-between">
-
-                <div>
-                  <p className="text-sm text-slate-400">
-                    Urugendo rwawe
-                  </p>
-
-                  <h2 className="mt-1 text-2xl font-bold text-white">
-                    Rukubereye
-                  </h2>
-                </div>
-
-                <div className="rounded-2xl bg-blue-600 p-3 text-white">
-                  <BusFront size={30} />
-                </div>
-
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={17} className="text-blue-400" />
+                Ibigo byemejwe
               </div>
 
-              <div className="mt-8 space-y-6">
-
-                <div className="flex items-center gap-4">
-                  <div className="rounded-full bg-blue-500/15 p-3 text-blue-400">
-                    <MapPin size={22} />
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-slate-400">Aho uva</p>
-                    <p className="font-semibold text-white">Kigali</p>
-                  </div>
-                </div>
-
-                <div className="ml-5 h-8 border-l-2 border-dashed border-blue-500/50" />
-
-                <div className="flex items-center gap-4">
-                  <div className="rounded-full bg-blue-500/15 p-3 text-blue-400">
-                    <MapPin size={22} />
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-slate-400">Aho ujya</p>
-                    <p className="font-semibold text-white">Huye</p>
-                  </div>
-                </div>
-
-              </div>
-
-              <div className="mt-8 rounded-2xl bg-blue-600 p-4 text-center text-sm font-semibold text-white">
-                Urugendo rwiza rutangirira kuri GendaCom
+              <div className="flex items-center gap-2">
+                <ShieldCheck size={17} className="text-blue-400" />
+                Ubwizigire
               </div>
 
             </div>
+
+          </motion.div>
+
+          {/* FLOATING HERO PHOTOS */}
+
+          <div className="relative mx-auto mt-4 h-[370px] w-full max-w-[520px] sm:h-[440px] md:mt-0">
+
+            <FloatingPhoto
+              image={travelPhotos[0].image}
+              title="Ingendo zo mu Rwanda"
+              subtitle="GendaCom"
+              duration={7}
+              delay={0.1}
+              className="left-[7%] top-[12%] z-10 h-[270px] w-[75%] sm:h-[330px] sm:w-[70%]"
+            />
+
+            <FloatingPhoto
+              image={travelPhotos[2].image}
+              title="Lake Kivu"
+              subtitle="Uburengerazuba"
+              duration={8}
+              delay={0.8}
+              className="right-0 top-0 z-20 h-[145px] w-[47%] sm:h-[175px]"
+            />
+
+            <FloatingPhoto
+              image={travelPhotos[4].image}
+              title="Imihanda y’u Rwanda"
+              subtitle="Urugendo rwiza"
+              duration={9}
+              delay={0.5}
+              className="bottom-0 right-[3%] z-30 h-[145px] w-[53%] sm:h-[175px] sm:w-[49%]"
+            />
+
+            <motion.div
+              animate={
+                shouldReduceMotion
+                  ? {}
+                  : {
+                      rotate: [0, 8, 0],
+                      y: [0, -8, 0],
+                    }
+              }
+              transition={{
+                duration: 5,
+                repeat: shouldReduceMotion ? 0 : Infinity,
+                ease: 'easeInOut',
+              }}
+              className="absolute bottom-[35%] left-0 z-40 rounded-2xl border border-white/20 bg-blue-600 p-4 text-white shadow-xl"
+            >
+              <BusFront size={25} />
+            </motion.div>
 
           </div>
 
@@ -146,114 +453,310 @@ function HomePage() {
 
       </section>
 
-      {/* Search */}
+      {/* MOVING PHOTOS */}
+
+      <MovingPhotos />
+
+      {/* SEARCH SECTION */}
+
       <section
         id="shaka-urugendo"
-        className="relative mx-auto -mt-1 max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
+        className="relative z-10 mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-6 lg:px-8"
       >
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#111827] dark:shadow-black/20 md:p-8">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#111827] dark:shadow-black/20 md:p-9">
 
-          <div className="mb-7">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Shaka urugendo rwawe
+          <div className="mb-8">
+
+            <p className="text-sm font-bold text-blue-600">
+              SHAKA URUGENDO
+            </p>
+
+            <h2 className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">
+              Urifuza kujya he?
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              Hitamo aho uva, aho ujya n’itariki wifuza kugenderaho.
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              Hitamo gare uva, gare ujya n’itariki wifuza kugenderaho.
             </p>
+
           </div>
 
           <form
             onSubmit={handleSearch}
-            className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-5 md:grid-cols-2 lg:grid-cols-4"
           >
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold">
-                Aho uva
-              </label>
+            <StationAutocomplete
+              id="trip-origin"
+              label="Gare uva"
+              placeholder="Shaka gare uva"
+              selectedStation={originStation}
+              onSelect={setOriginStation}
+            />
 
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
-                <MapPin size={19} className="shrink-0 text-blue-600" />
-
-                <input
-                  type="text"
-                  value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
-                  placeholder="Urugero: Kigali"
-                  className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-slate-400"
-                />
-              </div>
-            </div>
+            <StationAutocomplete
+              id="trip-destination"
+              label="Gare ujya"
+              placeholder="Shaka gare ujya"
+              selectedStation={destinationStation}
+              onSelect={setDestinationStation}
+            />
 
             <div>
-              <label className="mb-2 block text-sm font-semibold">
-                Aho ujya
-              </label>
 
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
-                <MapPin size={19} className="shrink-0 text-blue-600" />
-
-                <input
-                  type="text"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  placeholder="Urugero: Huye"
-                  className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-slate-400"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold">
+              <label
+                htmlFor="trip-date"
+                className="mb-2 block text-sm font-semibold"
+              >
                 Itariki y’urugendo
               </label>
 
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
-                <CalendarDays size={19} className="shrink-0 text-blue-600" />
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 transition focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-slate-700">
+
+                <CalendarDays
+                  size={19}
+                  className="shrink-0 text-blue-600"
+                />
 
                 <input
+                  id="trip-date"
                   type="date"
+                  min={minDate}
                   value={travelDate}
-                  onChange={(e) => setTravelDate(e.target.value)}
-                  className="w-full bg-transparent py-3.5 text-sm outline-none"
+                  onChange={(event) =>
+                    setTravelDate(event.target.value)
+                  }
+                  className="w-full bg-transparent py-4 text-sm outline-none"
                 />
+
               </div>
+
             </div>
 
             <div className="flex items-end">
+
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 font-semibold text-white transition hover:bg-blue-700"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-4 font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-300 hover:-translate-y-1 hover:bg-blue-700"
               >
                 <Search size={19} />
                 Shaka ingendo
               </button>
+
             </div>
 
           </form>
+
+          {searchError && (
+            <p
+              role="alert"
+              className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400"
+            >
+              {searchError}
+            </p>
+          )}
+
+          {stationsQuery.isError && (
+            <p
+              role="alert"
+              className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400"
+            >
+              Ntibyashobotse gusoma gare. Reba ko seriveri iri gukora.
+            </p>
+          )}
+
+          {stationsQuery.isLoading && (
+            <p className="mt-4 text-sm text-slate-500">
+              Turimo kwakira amakuru ya gare...
+            </p>
+          )}
 
         </div>
 
       </section>
 
-      {/* Features */}
-      <section className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+      {/* LOCATION AND MAP */}
 
-        <div className="mb-10 text-center">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
 
-          <p className="font-semibold text-blue-600">
-            Impamvu wahitamo GendaCom
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+
+          <div>
+
+            <p className="text-sm font-bold text-blue-600">
+              AHANTU UHEREREYE
+            </p>
+
+            <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+              Menya gare ziri hafi yawe.
+            </h2>
+
+            <p className="mt-5 max-w-lg leading-8 text-slate-500 dark:text-slate-400">
+              Sangiza GendaCom aho uherereye kugira ngo
+              tugufashe kubona gare ziri hafi yawe n’ibigo
+              bifite ingendo zijya aho ushaka.
+            </p>
+
+            <button
+              type="button"
+              onClick={requestLocation}
+              disabled={isLocating}
+              className="mt-7 inline-flex items-center justify-center gap-3 rounded-xl bg-blue-600 px-6 py-3.5 font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-300 hover:-translate-y-1 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+
+              <LocateFixed size={19} />
+
+              {isLocating
+                ? 'Turimo kumenya aho uri...'
+                : userLocation
+                  ? 'Ongera umenye aho ndi'
+                  : 'Garagaza aho ndi'}
+
+            </button>
+
+            {userLocation && (
+              <div className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-500/10">
+
+                <div className="flex items-center gap-2 font-semibold text-blue-700 dark:text-blue-400">
+                  <CheckCircle2 size={18} />
+                  Aho uherereye hamenyekanye
+                </div>
+
+                <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">
+                  Latitude: {userLocation.latitude.toFixed(5)}
+                </p>
+
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Longitude: {userLocation.longitude.toFixed(5)}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={clearLocation}
+                  className="mt-3 text-xs font-semibold text-red-600 hover:underline dark:text-red-400"
+                >
+                  Siba aho ndi
+                </button>
+
+              </div>
+            )}
+
+            {locationError && (
+              <p
+                role="alert"
+                className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400"
+              >
+                {locationError}
+              </p>
+            )}
+
+            {userLocation && (
+              <div className="mt-8">
+
+                <h3 className="font-display text-lg font-bold">
+                  Gare zikwegereye
+                </h3>
+
+                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                  Hitamo gare ushaka gukoresha nk’aho uva.
+                </p>
+
+                {nearestStations.map((station) => (
+                  <button
+                    key={station.id}
+                    type="button"
+                    onClick={() => {
+                      setOriginStation(station)
+
+                      document
+                        .getElementById('shaka-urugendo')
+                        ?.scrollIntoView({
+                          behavior: shouldReduceMotion
+                            ? 'auto'
+                            : 'smooth',
+                          block: 'center',
+                        })
+                    }}
+                    className="mt-3 flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-500 hover:bg-blue-50 dark:border-slate-700 dark:bg-[#111827] dark:hover:bg-blue-500/10"
+                  >
+
+                    <div>
+                      <p className="font-semibold">
+                        {station.name}
+                      </p>
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        {station.city}
+                      </p>
+                    </div>
+
+                    <span className="text-xs font-semibold text-blue-600">
+                      {station.distance.toFixed(1)} km
+                    </span>
+
+                  </button>
+                ))}
+
+                {!stationsQuery.isLoading &&
+                  nearestStations.length === 0 && (
+                    <p className="mt-4 text-sm text-slate-500">
+                      Nta gare zifite coordinates zabonetse.
+                    </p>
+                  )}
+
+              </div>
+            )}
+
+          </div>
+
+          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-[#111827]">
+
+            <div className="mb-4 flex items-center justify-between px-2 pt-2">
+
+              <div>
+                <h3 className="font-display text-lg font-bold">
+                  Ikarita y’aho uri
+                </h3>
+
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Gare zigaragara nyuma yo kuzishyira muri seriveri.
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-blue-50 p-3 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                <MapPin size={21} />
+              </div>
+
+            </div>
+
+            <AdaptiveMap
+              userLocation={userLocation}
+              stations={stations}
+            />
+
+          </div>
+
+        </div>
+
+      </section>
+
+      {/* FEATURES */}
+
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+
+        <div className="mx-auto mb-12 max-w-2xl text-center">
+
+          <p className="text-sm font-bold text-blue-600">
+            SERIVISI ZA GENDACOM
           </p>
 
-          <h2 className="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white">
-            Gutegura urugendo biroroshye
+          <h2 className="mt-3 font-display text-3xl font-extrabold sm:text-4xl">
+            Gutegura urugendo biroroshye.
           </h2>
 
-          <p className="mx-auto mt-3 max-w-2xl text-slate-500 dark:text-slate-400">
-            Ibintu ukeneye kugira ngo utegure urugendo rwawe
-            mu buryo bworoshye kandi bwizewe.
+          <p className="mt-4 leading-7 text-slate-500 dark:text-slate-400">
+            Ibikoresho byose ukeneye kugira ngo utegure urugendo rwawe.
           </p>
 
         </div>
@@ -263,33 +766,58 @@ function HomePage() {
           {[
             {
               icon: Search,
-              title: 'Shakisha byoroshye',
-              description: 'Shaka ingendo n’ibigo bikora inzira ushaka.',
+              title: 'Shakisha ingendo',
+              description:
+                'Hitamo gare uva n’iyo ujya, ubone ingendo zijyanye n’ibyo ukeneye.',
             },
             {
               icon: ShieldCheck,
-              title: 'Umutekano',
-              description: 'Amakuru y’ubwishyu n’amakuru ya konti byawe arindwa.',
+              title: 'Hitamo ikigo',
+              description:
+                'Reba ibigo byemejwe bifite ingendo zijya aho ushaka.',
             },
             {
               icon: Ticket,
-              title: 'Itike yawe',
-              description: 'Ushobora kubona amakuru y’itike yawe nyuma yo kwemeza ubwishyu.',
+              title: 'Bika itike',
+              description:
+                'Hitamo intebe, wishyure ikigo wahisemo, ubone itike yawe.',
             },
-          ].map((feature) => {
+          ].map((feature, index) => {
             const Icon = feature.icon
 
             return (
-              <div
+              <motion.article
                 key={feature.title}
-                className="rounded-2xl border border-slate-200 bg-white p-7 transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-500/5 dark:border-slate-800 dark:bg-[#111827]"
+                initial={
+                  shouldReduceMotion
+                    ? false
+                    : { opacity: 0, y: 25 }
+                }
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                viewport={{
+                  once: true,
+                  amount: 0.2,
+                }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.5,
+                  delay: shouldReduceMotion ? 0 : index * 0.1,
+                }}
+                whileHover={
+                  shouldReduceMotion
+                    ? undefined
+                    : { y: -7 }
+                }
+                className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm transition-colors dark:border-slate-800 dark:bg-[#111827]"
               >
 
-                <div className="mb-5 inline-flex rounded-2xl bg-blue-50 p-4 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                <div className="inline-flex rounded-2xl bg-blue-50 p-4 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
                   <Icon size={27} />
                 </div>
 
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                <h3 className="mt-6 font-display text-xl font-bold">
                   {feature.title}
                 </h3>
 
@@ -297,9 +825,45 @@ function HomePage() {
                   {feature.description}
                 </p>
 
-              </div>
+              </motion.article>
             )
           })}
+
+        </div>
+
+      </section>
+
+      {/* FINAL CTA */}
+
+      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+
+        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-blue-700 via-blue-600 to-blue-500 px-7 py-12 text-center text-white sm:px-12 sm:py-16">
+
+          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full border-[35px] border-white/10" />
+
+          <div className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full border-[35px] border-white/10" />
+
+          <div className="relative">
+
+            <Clock3 className="mx-auto mb-5" size={32} />
+
+            <h2 className="font-display text-3xl font-extrabold sm:text-4xl">
+              Witeguye gutangira urugendo?
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-xl leading-7 text-blue-100">
+              Shaka gare, uhitemo ikigo n’urugendo rukubereye.
+            </p>
+
+            <a
+              href="#shaka-urugendo"
+              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 font-bold text-blue-700 transition-all duration-300 hover:-translate-y-1 hover:bg-blue-50"
+            >
+              Tangira gushaka urugendo
+              <ArrowRight size={18} />
+            </a>
+
+          </div>
 
         </div>
 
