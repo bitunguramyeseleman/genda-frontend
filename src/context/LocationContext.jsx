@@ -16,7 +16,7 @@ export function LocationProvider({ children }) {
 
     if (!navigator.geolocation) {
       setLocationError(
-        'Browser yawe ntishobora kumenya aho uherereye.'
+        'location.browserUnsupported'
       )
       return
     }
@@ -35,14 +35,14 @@ export function LocationProvider({ children }) {
       },
       (error) => {
         const messages = {
-          1: 'Ntabwo wemeye gusangiza GendaCom aho uherereye.',
-          2: 'Ntibyashobotse kumenya aho uherereye.',
-          3: 'Igihe cyo kumenya aho uherereye cyarangiye.',
+          1: 'location.permissionDenied',
+          2: 'location.unavailable',
+          3: 'location.timeout',
         }
 
         setLocationError(
           messages[error.code] ||
-          'Habaye ikibazo mu kumenya aho uherereye.'
+          'location.error'
         )
 
         setIsLocating(false)

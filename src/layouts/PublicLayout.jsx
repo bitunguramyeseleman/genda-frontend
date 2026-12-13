@@ -1,5 +1,4 @@
-
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 
 import {
   Outlet,
@@ -14,12 +13,13 @@ import {
 
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import PageLoader from '../components/PageLoader'
 
 function PublicLayout() {
   const location = useLocation()
   const shouldReduceMotion = useReducedMotion()
 
-  // Gusubiza umuntu hejuru igihe ahinduye page
+  // Gusubiza page hejuru igihe user ahinduye route
   useEffect(() => {
     window.scrollTo({
       top: 0,
@@ -34,8 +34,10 @@ function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-[#0B1220] dark:text-white">
 
+      {/* Navigation */}
       <Navbar />
 
+      {/* Page content */}
       <AnimatePresence
         mode="wait"
         initial={false}
@@ -66,10 +68,15 @@ function PublicLayout() {
             ease: 'easeOut',
           }}
         >
-          <Outlet />
+          <Suspense
+            fallback={<PageLoader />}
+          >
+            <Outlet />
+          </Suspense>
         </motion.main>
       </AnimatePresence>
 
+      {/* Footer */}
       <Footer />
 
     </div>

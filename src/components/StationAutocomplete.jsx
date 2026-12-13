@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 
 import api from '../lib/api'
+import { useLanguage } from '../context/LanguageContext'
 
 function StationAutocomplete({
   id,
@@ -19,6 +20,8 @@ function StationAutocomplete({
   selectedStation,
   onSelect,
 }) {
+  const { t } = useLanguage()
+
   const [search, setSearch] = useState(
     selectedStation?.name || ''
   )
@@ -146,7 +149,7 @@ function StationAutocomplete({
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={clearSearch}
-            aria-label="Siba ishakisha"
+            aria-label={t('station.clearSearch')}
             className="text-slate-400 transition hover:text-red-500"
           >
             <X size={17} />
@@ -169,13 +172,13 @@ function StationAutocomplete({
                 size={18}
                 className="animate-spin text-blue-600"
               />
-              Turimo gushaka gare...
+              {t('station.searching')}
             </div>
           )}
 
           {isError && !isLoading && (
             <p className="px-4 py-5 text-sm text-red-500">
-              Ntibyashobotse kubona gare. Ongera ugerageze.
+              {t('station.loadError')}
             </p>
           )}
 
@@ -190,11 +193,11 @@ function StationAutocomplete({
                 />
 
                 <p className="text-sm font-semibold">
-                  Nta gare yabonetse
+                  {t('station.empty')}
                 </p>
 
                 <p className="mt-1 text-xs text-slate-500">
-                  Gerageza irindi zina rya gare.
+                  {t('station.tryAnother')}
                 </p>
 
               </div>
@@ -246,7 +249,7 @@ function StationAutocomplete({
       {isOpen &&
         search.trim().length === 1 && (
           <div className="absolute left-0 right-0 top-full z-[1000] mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500 shadow-xl dark:border-slate-700 dark:bg-[#111827]">
-            Andika nibura inyuguti ebyiri.
+            {t('station.minCharacters')}
           </div>
         )}
 

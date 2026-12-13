@@ -11,6 +11,7 @@ import {
 } from 'react-leaflet'
 
 import { useTheme } from '../../context/ThemeContext'
+import { useLanguage } from '../../context/LanguageContext'
 
 const DEFAULT_CENTER = [-1.9441, 30.0619]
 
@@ -37,6 +38,7 @@ function AdaptiveMap({
   stations = [],
 }) {
   const { theme } = useTheme()
+  const { t } = useLanguage()
 
   const apiKey = import.meta.env.VITE_CARTO_API_KEY?.trim()
 
@@ -80,11 +82,11 @@ function AdaptiveMap({
       <div className="flex h-[320px] items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-100 p-6 text-center dark:border-slate-700 dark:bg-slate-800">
         <div>
           <p className="font-semibold">
-            Map ntirategurwa
+            {t('map.notConfigured')}
           </p>
 
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Shyiramo CARTO API key muri .env.local.
+            {t('map.addApiKey')}
           </p>
         </div>
       </div>
@@ -157,7 +159,7 @@ function AdaptiveMap({
             }}
           >
             <Popup>
-              Aho uherereye ubu
+              {t('map.currentLocation')}
             </Popup>
           </CircleMarker>
         )}

@@ -2,8 +2,10 @@ import { Link } from 'react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { LockKeyhole, Phone } from 'lucide-react'
+import { useLanguage } from '../context/LanguageContext'
 
 function LoginPage() {
+  const { t } = useLanguage()
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
 
@@ -11,7 +13,7 @@ function LoginPage() {
     event.preventDefault()
 
     toast.info(
-      'Kwinjira bizakora nitumara guhuza uru rupapuro na seriveri.'
+      t('login.notConnected')
     )
   }
 
@@ -23,11 +25,11 @@ function LoginPage() {
         <div className="mb-8 text-center">
 
           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
-            Murakaza neza
+            {t('login.welcome')}
           </h1>
 
           <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-            Injira muri konti yawe ya GendaCom.
+            {t('login.description')}
           </p>
 
         </div>
@@ -36,7 +38,7 @@ function LoginPage() {
 
           <div>
             <label className="mb-2 block text-sm font-semibold">
-              Nimero ya telefone
+              {t('login.phone')}
             </label>
 
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
@@ -55,7 +57,7 @@ function LoginPage() {
 
           <div>
             <label className="mb-2 block text-sm font-semibold">
-              Ijambobanga
+              {t('login.password')}
             </label>
 
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
@@ -65,7 +67,7 @@ function LoginPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Andika ijambobanga"
+                placeholder={t('login.passwordPlaceholder')}
                 required
                 className="w-full bg-transparent py-3.5 text-sm outline-none"
               />
@@ -76,19 +78,19 @@ function LoginPage() {
             type="submit"
             className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700"
           >
-            Injira muri konti
+            {t('login.submit')}
           </button>
 
         </form>
 
         <p className="mt-7 text-center text-sm text-slate-500 dark:text-slate-400">
-          Nta konti ufite?
+          {t('login.noAccount')}
 
           <Link
             to="/iyandikishe"
             className="ml-1 font-bold text-blue-600 hover:text-blue-700"
           >
-            Iyandikishe
+            {t('login.registerLink')}
           </Link>
         </p>
 

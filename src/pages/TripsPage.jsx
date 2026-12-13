@@ -15,9 +15,10 @@ import {
 } from 'lucide-react'
 
 import api from '../lib/api'
+import { useLanguage } from '../context/LanguageContext'
 
-function formatDateTime(value) {
-  if (!value) return 'Ntabwo iramenyekana'
+function formatDateTime(value, language) {
+  if (!value) return language === 'EN' ? 'Not available yet' : 'Ntabwo iramenyekana'
 
   const parsed = new Date(value)
 
@@ -25,14 +26,14 @@ function formatDateTime(value) {
     return String(value)
   }
 
-  return new Intl.DateTimeFormat('rw-RW', {
+  return new Intl.DateTimeFormat(language === 'EN' ? 'en-US' : 'rw-RW', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(parsed)
 }
 
-function formatPrice(amount, currency = 'RWF') {
-  return new Intl.NumberFormat('rw-RW', {
+function formatPrice(amount, currency = 'RWF', language = 'KN') {
+  return new Intl.NumberFormat(language === 'EN' ? 'en-US' : 'rw-RW', {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,
@@ -40,6 +41,7 @@ function formatPrice(amount, currency = 'RWF') {
 }
 
 function TripsPage() {
+  const { t, language } = useLanguage()
   const [searchParams] = useSearchParams()
 
   const originStationId =
@@ -94,15 +96,15 @@ function TripsPage() {
     <div className="mx-auto min-h-[65vh] max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
 
       <p className="text-sm font-bold text-blue-600">
-        SHAKA URUGENDO
+        {t('trips.eyebrow')}
       </p>
 
       <h1 className="mt-3 font-display text-3xl font-extrabold text-slate-900 dark:text-white sm:text-4xl">
-        Ingendo zihari
+        {t('trips.title')}
       </h1>
 
       <p className="mt-3 text-slate-500 dark:text-slate-400">
-        Shaka urugendo rukubereye mu bigo byemejwe.
+        {t('trips.description')}
       </p>
 
       {hasValidSearch ? (
@@ -112,7 +114,7 @@ function TripsPage() {
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-[#111827] md:p-8">
 
             <h2 className="font-display text-xl font-bold">
-              Urugendo washakaga
+              {t('trips.searchSummary')}
             </h2>
 
             <div className="mt-7 grid gap-4 md:grid-cols-2">
@@ -121,7 +123,7 @@ function TripsPage() {
 
                 <div className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
                   <MapPin size={18} />
-                  Gare uva
+                  {t('trips.origin')}
                 </div>
 
                 <p className="mt-3 text-xl font-bold text-slate-900 dark:text-white">
@@ -134,7 +136,7 @@ function TripsPage() {
 
                 <div className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
                   <MapPin size={18} />
-                  Gare ujya
+                  {t('trips.destination')}
                 </div>
 
                 <p className="mt-3 text-xl font-bold text-slate-900 dark:text-white">
@@ -155,7 +157,7 @@ function TripsPage() {
 
                 <div>
                   <p className="text-xs text-slate-500">
-                    Itariki y’urugendo
+                    {t('trips.date')}
                   </p>
 
                   <p className="mt-1 font-semibold">
@@ -175,11 +177,11 @@ function TripsPage() {
               <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600 dark:border-slate-700 dark:border-t-blue-500" />
 
               <p className="mt-5 font-semibold">
-                Turimo gushaka ingendo...
+                {t('trips.loading')}
               </p>
 
               <p className="mt-2 text-sm text-slate-500">
-                Tegereza gato.
+                {t('trips.wait')}
               </p>
 
             </div>
@@ -190,11 +192,11 @@ function TripsPage() {
             <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
 
               <h3 className="font-bold">
-                Ntibyashobotse gushaka ingendo
+                {t('trips.errorTitle')}
               </h3>
 
               <p className="mt-2 text-sm">
-                Reba ko seriveri ikora, hanyuma wongere ugerageze.
+                {t('trips.errorDescription')}
               </p>
 
               <button
@@ -202,7 +204,7 @@ function TripsPage() {
                 onClick={() => tripsQuery.refetch()}
                 className="mt-4 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white"
               >
-                Ongera ugerageze
+                {t('common.retry')}
               </button>
 
             </div>
@@ -218,16 +220,16 @@ function TripsPage() {
 
                   <div>
                     <h2 className="font-display text-2xl font-extrabold">
-                      Ingendo zabonetse
+                      {t('trips.results')}
                     </h2>
 
                     <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                      Hitamo urugendo rukubereye.
+                      {t('trips.choose')}
                     </p>
                   </div>
 
                   <span className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
-                    {trips.length} zabonetse
+                    {trips.length} {t('trips.found')}
                   </span>
 
                 </div>
@@ -244,7 +246,7 @@ function TripsPage() {
 
                         <div>
                           <p className="text-xs font-semibold text-blue-600">
-                            IKIGO CYEMEJWE
+                            {t('trips.verifiedAgency')}
                           </p>
 
                           <h3 className="mt-2 font-display text-xl font-bold">
@@ -259,13 +261,14 @@ function TripsPage() {
                         <div className="rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-500/10">
 
                           <p className="text-xs text-blue-700 dark:text-blue-400">
-                            Igiciro
+                            {t('trips.price')}
                           </p>
 
                           <p className="mt-1 text-lg font-extrabold text-blue-700 dark:text-blue-400">
                             {formatPrice(
                               trip.base_price,
-                              trip.currency
+                              trip.currency,
+                              language
                             )}
                           </p>
 
@@ -278,7 +281,7 @@ function TripsPage() {
                         <div>
 
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Aho iva
+                            {t('trips.from')}
                           </p>
 
                           <div className="mt-2 flex items-center gap-2 font-semibold">
@@ -294,7 +297,7 @@ function TripsPage() {
                         <div>
 
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Aho ijya
+                            {t('trips.to')}
                           </p>
 
                           <div className="mt-2 flex items-center gap-2 font-semibold">
@@ -320,11 +323,11 @@ function TripsPage() {
 
                           <div>
                             <p className="text-xs text-slate-500">
-                              Igihe cyo guhaguruka
+                              {t('trips.departure')}
                             </p>
 
                             <p className="mt-1 text-sm font-semibold">
-                              {formatDateTime(trip.departure_at)}
+                              {formatDateTime(trip.departure_at, language)}
                             </p>
                           </div>
 
@@ -339,11 +342,11 @@ function TripsPage() {
 
                           <div>
                             <p className="text-xs text-slate-500">
-                              Ubwoko bwa bisi
+                              {t('trips.busType')}
                             </p>
 
                             <p className="mt-1 text-sm font-semibold">
-                              {trip.bus_type || 'Ntabwo bwashyizweho'}
+                              {trip.bus_type || t('trips.busTypeUnknown')}
                             </p>
                           </div>
 
@@ -358,7 +361,7 @@ function TripsPage() {
 
                           <div>
                             <p className="text-xs text-slate-500">
-                              Intebe zisigaye
+                              {t('trips.seats')}
                             </p>
 
                             <p className="mt-1 text-sm font-semibold">
@@ -373,16 +376,16 @@ function TripsPage() {
                       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
 
                         <span className="rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 dark:bg-green-500/10 dark:text-green-400">
-                          Urugendo rurahari
+                          {t('trips.available')}
                         </span>
 
                         <button
                           type="button"
                           disabled
-                          title="Gukora booking tuzabishyiraho mu ntambwe ikurikira."
+                          title={t('trips.bookingComingSoon')}
                           className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white opacity-60"
                         >
-                          Komeza uze kubika itike
+                          {t('trips.continueBooking')}
                           <ArrowRight size={17} />
                         </button>
 
@@ -407,12 +410,11 @@ function TripsPage() {
                 </div>
 
                 <h2 className="mt-5 font-display text-xl font-bold">
-                  Nta ngendo zabonetse
+                  {t('trips.emptyTitle')}
                 </h2>
 
                 <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500 dark:text-slate-400">
-                  Nta rugendo ruhuye n’amahitamo yawe.
-                  Gerageza indi tariki cyangwa izindi gare.
+                  {t('trips.emptyDescription')}
                 </p>
 
                 <Link
@@ -420,7 +422,7 @@ function TripsPage() {
                   className="mt-7 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
                 >
                   <ArrowLeft size={18} />
-                  Hindura aho ujya
+                  {t('trips.changeSearch')}
                 </Link>
 
               </div>
@@ -435,12 +437,11 @@ function TripsPage() {
           </div>
 
           <h2 className="mt-5 font-display text-xl font-bold">
-            Banza uhitemo gare uva n’iyo ujya
+            {t('trips.chooseStationsTitle')}
           </h2>
 
           <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500 dark:text-slate-400">
-            Garuka ku rupapuro rw'ahabanza, uhitemo gare zombi,
-            hanyuma ushake ingendo zijyanye na zo.
+            {t('trips.chooseStationsDescription')}
           </p>
 
           <Link
@@ -448,7 +449,7 @@ function TripsPage() {
             className="mt-7 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
           >
             <ArrowLeft size={18} />
-            Subira ahabanza
+            {t('common.backHome')}
           </Link>
 
         </div>

@@ -14,6 +14,7 @@ import 'leaflet/dist/leaflet.css'
 
 import { ThemeProvider } from './context/ThemeContext'
 import { LocationProvider } from './context/LocationContext'
+import { LanguageProvider } from './context/LanguageContext'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,11 +35,13 @@ ReactDOM.createRoot(
 
       <BrowserRouter>
 
-        <ThemeProvider>
-          <LocationProvider>
-            <App />
-          </LocationProvider>
-        </ThemeProvider>
+        <LanguageProvider>
+          <ThemeProvider>
+            <LocationProvider>
+              <App />
+            </LocationProvider>
+          </ThemeProvider>
+        </LanguageProvider>
 
       </BrowserRouter>
 

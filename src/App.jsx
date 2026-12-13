@@ -1,24 +1,45 @@
+import { lazy } from 'react'
 import { Routes, Route } from 'react-router'
 import { Toaster } from 'sonner'
 
 import PublicLayout from './layouts/PublicLayout'
 
-import HomePage from './pages/HomePage'
-import AgenciesPage from './pages/AgenciesPage'
-import TripsPage from './pages/TripsPage'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import NotFoundPage from './pages/NotFoundPage'
+// Lazy loading ya buri page
+const HomePage = lazy(
+  () => import('./pages/HomePage')
+)
+
+const AgenciesPage = lazy(
+  () => import('./pages/AgenciesPage')
+)
+
+const TripsPage = lazy(
+  () => import('./pages/TripsPage')
+)
+
+const LoginPage = lazy(
+  () => import('./pages/LoginPage')
+)
+
+const RegisterPage = lazy(
+  () => import('./pages/RegisterPage')
+)
+
+const NotFoundPage = lazy(
+  () => import('./pages/NotFoundPage')
+)
 
 function App() {
   return (
     <>
+      {/* Toast notifications */}
       <Toaster
         position="top-right"
         richColors
         closeButton
       />
 
+      {/* Application routes */}
       <Routes>
 
         <Route element={<PublicLayout />}>

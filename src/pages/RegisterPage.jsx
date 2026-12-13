@@ -2,8 +2,10 @@ import { Link } from 'react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { UserRound, Phone, LockKeyhole } from 'lucide-react'
+import { useLanguage } from '../context/LanguageContext'
 
 function RegisterPage() {
+  const { t } = useLanguage()
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
@@ -12,7 +14,7 @@ function RegisterPage() {
     event.preventDefault()
 
     toast.info(
-      'Kwiyandikisha bizakora nitumara guhuza uru rupapuro na seriveri.'
+      t('register.notConnected')
     )
   }
 
@@ -24,11 +26,11 @@ function RegisterPage() {
         <div className="mb-8 text-center">
 
           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
-            Fungura konti
+            {t('register.title')}
           </h1>
 
           <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-            Injiza amakuru yawe kugira ngo utangire gukoresha GendaCom.
+            {t('register.description')}
           </p>
 
         </div>
@@ -37,7 +39,7 @@ function RegisterPage() {
 
           <div>
             <label className="mb-2 block text-sm font-semibold">
-              Amazina yawe
+              {t('register.fullName')}
             </label>
 
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
@@ -47,7 +49,7 @@ function RegisterPage() {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Andika amazina yawe"
+                placeholder={t('register.fullNamePlaceholder')}
                 required
                 maxLength={150}
                 className="w-full bg-transparent py-3.5 text-sm outline-none"
@@ -57,7 +59,7 @@ function RegisterPage() {
 
           <div>
             <label className="mb-2 block text-sm font-semibold">
-              Nimero ya telefone
+              {t('register.phone')}
             </label>
 
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
@@ -76,7 +78,7 @@ function RegisterPage() {
 
           <div>
             <label className="mb-2 block text-sm font-semibold">
-              Ijambobanga
+              {t('register.password')}
             </label>
 
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
@@ -86,7 +88,7 @@ function RegisterPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Shyiramo ijambobanga"
+                placeholder={t('register.passwordPlaceholder')}
                 minLength={8}
                 required
                 className="w-full bg-transparent py-3.5 text-sm outline-none"
@@ -94,7 +96,7 @@ function RegisterPage() {
             </div>
 
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              Ijambobanga rigomba kugira inyuguti nibura 8.
+              {t('register.passwordHelp')}
             </p>
           </div>
 
@@ -102,19 +104,19 @@ function RegisterPage() {
             type="submit"
             className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700"
           >
-            Kora konti
+            {t('register.submit')}
           </button>
 
         </form>
 
         <p className="mt-7 text-center text-sm text-slate-500 dark:text-slate-400">
-          Usanzwe ufite konti?
+          {t('register.haveAccount')}
 
           <Link
             to="/injira"
             className="ml-1 font-bold text-blue-600 hover:text-blue-700"
           >
-            Injira
+            {t('register.loginLink')}
           </Link>
         </p>
 

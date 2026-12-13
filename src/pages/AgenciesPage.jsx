@@ -1,21 +1,23 @@
 import { Building2, Search } from 'lucide-react'
+import { useLanguage } from '../context/LanguageContext'
 
 function AgenciesPage() {
+  const { t } = useLanguage()
+
   return (
     <div className="mx-auto min-h-[65vh] max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
 
       <div className="max-w-2xl">
         <p className="font-semibold text-blue-600">
-          Ibigo bikorana na GendaCom
+          {t('agencies.eyebrow')}
         </p>
 
         <h1 className="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white md:text-4xl">
-          Ibigo by’imodoka
+          {t('agencies.title')}
         </h1>
 
         <p className="mt-4 leading-7 text-slate-500 dark:text-slate-400">
-          Reba ibigo by’imodoka byemewe, umenye amakuru yabyo
-          n’ingendo bitanga.
+          {t('agencies.description')}
         </p>
       </div>
 
@@ -26,17 +28,16 @@ function AgenciesPage() {
         </div>
 
         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-          Ibigo bizagaragara hano
+          {t('agencies.emptyTitle')}
         </h2>
 
         <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500 dark:text-slate-400">
-          Ubu turacyategura uburyo bwo kwerekana ibigo by’imodoka
-          byemejwe na GendaCom.
+          {t('agencies.emptyDescription')}
         </p>
 
         <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-600/10 px-4 py-3 text-sm font-medium text-blue-700 dark:text-blue-400">
           <Search size={17} />
-          Hazajya hagaragara ibigo byemejwe gusa.
+          {t('agencies.verifiedOnly')}
         </div>
 
       </div>
