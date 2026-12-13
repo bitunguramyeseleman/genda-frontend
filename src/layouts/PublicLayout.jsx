@@ -19,7 +19,6 @@ function PublicLayout() {
   const location = useLocation()
   const shouldReduceMotion = useReducedMotion()
 
-  // Gusubiza page hejuru igihe user ahinduye route
   useEffect(() => {
     window.scrollTo({
       top: 0,
@@ -34,10 +33,8 @@ function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-[#0B1220] dark:text-white">
 
-      {/* Navigation */}
       <Navbar />
 
-      {/* Page content */}
       <AnimatePresence
         mode="wait"
         initial={false}
@@ -76,7 +73,6 @@ function PublicLayout() {
         </motion.main>
       </AnimatePresence>
 
-      {/* Footer */}
       <Footer />
 
     </div>

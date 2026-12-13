@@ -4,44 +4,24 @@ import { Toaster } from 'sonner'
 
 import PublicLayout from './layouts/PublicLayout'
 
-// Lazy loading ya buri page
-const HomePage = lazy(
-  () => import('./pages/HomePage')
-)
-
-const AgenciesPage = lazy(
-  () => import('./pages/AgenciesPage')
-)
-
-const TripsPage = lazy(
-  () => import('./pages/TripsPage')
-)
-
-const LoginPage = lazy(
-  () => import('./pages/LoginPage')
-)
-
-const RegisterPage = lazy(
-  () => import('./pages/RegisterPage')
-)
-
-const NotFoundPage = lazy(
-  () => import('./pages/NotFoundPage')
-)
+// Lazy loading: buri page ipakururwa igihe ikenewe
+const HomePage = lazy(() => import('./pages/HomePage'))
+const AgenciesPage = lazy(() => import('./pages/AgenciesPage'))
+const TripsPage = lazy(() => import('./pages/TripsPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 function App() {
   return (
     <>
-      {/* Toast notifications */}
       <Toaster
         position="top-right"
         richColors
         closeButton
       />
 
-      {/* Application routes */}
       <Routes>
-
         <Route element={<PublicLayout />}>
 
           <Route
@@ -75,7 +55,6 @@ function App() {
           />
 
         </Route>
-
       </Routes>
     </>
   )
