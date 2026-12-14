@@ -1,20 +1,22 @@
-
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 
 import { BrowserRouter } from 'react-router'
+
 import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query'
 
 import App from './App'
+
 import './index.css'
 import 'leaflet/dist/leaflet.css'
 
 import { ThemeProvider } from './context/ThemeContext'
 import { LocationProvider } from './context/LocationContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { AuthProvider } from './context/AuthContext'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,11 +38,19 @@ ReactDOM.createRoot(
       <BrowserRouter>
 
         <LanguageProvider>
+
           <ThemeProvider>
+
             <LocationProvider>
-              <App />
+
+              <AuthProvider>
+                <App />
+              </AuthProvider>
+
             </LocationProvider>
+
           </ThemeProvider>
+
         </LanguageProvider>
 
       </BrowserRouter>
