@@ -23,6 +23,8 @@ import {
   Armchair,
   Wrench,
   Power,
+  Save,
+  Info,
 } from 'lucide-react'
 
 import { toast } from 'sonner'
@@ -53,6 +55,46 @@ function formatDate(value, language) {
       year: 'numeric',
     }
   ).format(date)
+}
+
+function getRowLabel(number) {
+  let value = number
+  let label = ''
+
+  while (value > 0) {
+    value--
+    label = String.fromCharCode(65 + (value % 26)) + label
+    value = Math.floor(value / 26)
+  }
+
+  return label
+}
+
+// ==========================================
+// GENERATE SEAT LAYOUT
+// ==========================================
+
+function generateSeatLayout(totalSeats, layout, seatType) {
+  const columnPositions =
+    layout === '2+1'
+      ? [1, 2, 4]
+      : [1, 2, 4, 5]
+
+  const seats = []
+
+  for (let index = 0; index < totalSeats; index++) {
+    const row = Math.floor(index / columnPositions.length) + 1
+    const position = index % columnPositions.length
+
+    seats.push({
+      seat_number: `${getRowLabel(row)}${position + 1}`,
+      seat_type: seatType,
+      seat_row: row,
+      seat_column: columnPositions[position],
+    })
+  }
+
+  return seats
 }
 
 // ==========================================
@@ -112,10 +154,7 @@ function StatCard({
           <Icon size={22} />
         </div>
 
-        <ArrowUpRight
-          size={18}
-          className="text-slate-400"
-        />
+        <ArrowUpRight size={18} className="text-slate-400" />
 
       </div>
 
@@ -149,7 +188,6 @@ function BusSkeleton() {
       </div>
 
       <div className="h-16 rounded-2xl bg-slate-200 dark:bg-slate-800" />
-
       <div className="h-72 rounded-2xl bg-slate-200 dark:bg-slate-800" />
 
     </div>
@@ -165,6 +203,10 @@ const initialForm = {
   bus_name: '',
   bus_type: 'Standard',
   status: 'active',
+
+  seat_count: '',
+  seat_layout: '2+2',
+  seat_type: 'standard',
 }
 
 // ==========================================
@@ -192,10 +234,10 @@ function AgencyBusesPage() {
     title: isEN ? 'Bus Management' : 'Imicungire y’Imodoka',
 
     description: isEN
-      ? 'Manage the buses belonging to your agency.'
-      : 'Ongeramo, reba kandi ucunge imodoka z’ikigo cyawe.',
+      ? 'Register buses and configure their seats.'
+      : 'Andikisha imodoka n’imyanya yayo icyarimwe.',
 
-    addBus: isEN ? 'Add New Bus' : 'Ongeramo Imodoka',
+    addBus: isEN ? 'Register New Bus' : 'Andikisha Imodoka',
 
     totalBuses: isEN ? 'Total buses' : 'Imodoka zose',
 
@@ -233,9 +275,81 @@ function AgencyBusesPage() {
 
     deactivate: isEN ? 'Deactivate' : 'Hagarika',
 
-    addTitle: isEN ? 'Add New Bus' : 'Ongeramo Imodoka Nshya',
+    addTitle: isEN
+      ? 'Register New Bus'
+      : 'Andikisha Imodoka Nshya',
 
-    editTitle: isEN ? 'Update Bus Information' : 'Hindura Amakuru y’Imodoka',
+    editTitle: isEN
+      ? 'Update Bus Information'
+      : 'Hindura Amakuru y’Imodoka',
+
+    busDetails: isEN
+      ? 'Bus information'
+      : 'Amakuru y’imodoka',
+
+    seatConfiguration: isEN
+      ? 'Seat configuration'
+      : 'Gushyiraho imyanya',
+
+    seatCount: isEN
+      ? 'Total number of seats'
+      : 'Umubare w’imyanya',
+
+    seatLayout: isEN
+      ? 'Seating arrangement'
+      : 'Imiterere y’imyanya',
+
+    layout22: isEN
+      ? '2 + 2 (Four seats per row)'
+      : '2 + 2 (Imyanya ine kuri buri murongo)',
+
+    layout21: isEN
+      ? '2 + 1 (Three seats per row)'
+      : '2 + 1 (Imyanya itatu kuri buri murongo)',
+
+    seatType: isEN
+      ? 'Default seat type'
+      : 'Ubwoko bw’imyanya',
+
+    standard: 'Standard',
+
+    vip: 'VIP',
+
+    accessible: isEN
+      ? 'Accessible'
+      : 'Ufasha abafite ubumuga',
+
+    seatPreview: isEN
+      ? 'Seat layout preview'
+      : 'Uko imyanya izaba iteye',
+
+    aisle: isEN ? 'AISLE' : 'INZIRA',
+
+    seatsReady: isEN
+      ? 'Seats ready to be registered'
+      : 'Imyanya yiteguye kwandikwa',
+
+    addTitleDescription: isEN
+      ? 'Enter bus details and configure all passenger seats.'
+      : 'Andika amakuru y’imodoka kandi utegure imyanya yose y’abagenzi.',
+
+    editDescription: isEN
+      ? 'Update the bus information.'
+      : 'Hindura amakuru y’imodoka.',
+
+    save: isEN
+      ? 'Register Bus & Seats'
+      : 'Bika Imodoka n’Imyanya',
+
+    update: isEN
+      ? 'Update Bus'
+      : 'Hindura Imodoka',
+
+    cancel: isEN ? 'Cancel' : 'Hagarika',
+
+    saving: isEN
+      ? 'Registering bus and seats...'
+      : 'Turimo kubika imodoka n’imyanya...',
 
     platePlaceholder: isEN
       ? 'e.g. RAB 123 A'
@@ -246,20 +360,8 @@ function AgencyBusesPage() {
       : 'Andika izina ry’imodoka',
 
     busTypePlaceholder: isEN
-      ? 'Select or enter bus type'
-      : 'Hitamo cyangwa wandike ubwoko',
-
-    save: isEN ? 'Save Bus' : 'Bika Imodoka',
-
-    update: isEN ? 'Update Bus' : 'Hindura Imodoka',
-
-    cancel: isEN ? 'Cancel' : 'Hagarika',
-
-    saving: isEN ? 'Saving...' : 'Turimo kubika...',
-
-    loading: isEN
-      ? 'Loading buses...'
-      : 'Imodoka zirimo gufunguka...',
+      ? 'e.g. Standard, VIP, Minibus'
+      : 'Urugero: Standard, VIP, Minibus',
 
     noBuses: isEN
       ? 'No buses registered yet.'
@@ -270,8 +372,8 @@ function AgencyBusesPage() {
       : 'Nta modoka ijyanye n’icyo washakishije.',
 
     noBusesDescription: isEN
-      ? 'Start by adding your first agency bus.'
-      : 'Tangira wongeramo imodoka ya mbere y’ikigo cyawe.',
+      ? 'Register your first bus to get started.'
+      : 'Tangira wandikisha imodoka ya mbere y’ikigo cyawe.',
 
     error: isEN
       ? 'Unable to load buses.'
@@ -282,8 +384,8 @@ function AgencyBusesPage() {
     refresh: isEN ? 'Refresh' : 'Ongera uvugurure',
 
     addSuccess: isEN
-      ? 'Bus added successfully.'
-      : 'Imodoka yongewemo neza.',
+      ? 'Bus and seats registered successfully.'
+      : 'Imodoka n’imyanya yayo byabitswe neza.',
 
     updateSuccess: isEN
       ? 'Bus updated successfully.'
@@ -298,29 +400,62 @@ function AgencyBusesPage() {
       : 'Ongera urebe amakuru wanditse.',
 
     emptyRequired: isEN
-      ? 'All fields are required.'
-      : 'Ugomba kuzuza imyanya yose.',
+      ? 'All bus fields are required.'
+      : 'Ugomba kuzuza amakuru yose y’imodoka.',
+
+    invalidSeatCount: isEN
+      ? 'Enter a valid seat count between 1 and 200.'
+      : 'Shyiramo umubare w’imyanya uri hagati ya 1 na 200.',
 
     active: isEN ? 'Active' : 'Irakora',
 
     inactive: isEN ? 'Inactive' : 'Ntabwo ikora',
 
-    standard: isEN ? 'Standard' : 'Standard',
-
-    vip: 'VIP',
-
-    minibus: isEN ? 'Minibus' : 'Minibus',
-
-    coach: isEN ? 'Coach' : 'Coach',
-
-    other: isEN ? 'Other' : 'Ubundi',
-
     busManagement: isEN ? 'Agency fleet' : 'Imodoka z’ikigo',
 
     updated: isEN
-      ? 'Last updated from database'
+      ? 'Information retrieved from your agency database.'
       : 'Amakuru ava muri database y’ikigo cyawe.',
+
+    seatInformation: isEN
+      ? 'All seats will be saved together with this bus.'
+      : 'Imyanya yose izabikwa hamwe n’iyi modoka mu gikorwa kimwe.',
+
+    noSeatPreview: isEN
+      ? 'Enter the number of seats to generate a preview.'
+      : 'Andika umubare w’imyanya kugira ngo ubone uko izaba iteye.',
+
+    rows: isEN ? 'Rows' : 'Imirongo',
+
+    manageSeatHint: isEN
+      ? 'You can update seat details later.'
+      : 'Ushobora guhindura imyanya nyuma yo kubika imodoka.',
   }
+
+  // ========================================
+  // FORM DERIVED DATA
+  // ========================================
+
+  const numericSeatCount = Number(form.seat_count)
+
+  const seatPreview =
+    !editingBus &&
+    Number.isInteger(numericSeatCount) &&
+    numericSeatCount >= 1 &&
+    numericSeatCount <= 200
+      ? generateSeatLayout(
+          numericSeatCount,
+          form.seat_layout,
+          form.seat_type
+        )
+      : []
+
+  const seatsPerRow =
+    form.seat_layout === '2+1' ? 3 : 4
+
+  const previewRowCount = Math.ceil(
+    seatPreview.length / seatsPerRow
+  )
 
   // ========================================
   // FETCH BUSES
@@ -357,7 +492,7 @@ function AgencyBusesPage() {
   const buses = response?.data || []
 
   // ========================================
-  // DERIVED STATISTICS
+  // STATISTICS
   // ========================================
 
   const totalBuses = buses.length
@@ -376,7 +511,7 @@ function AgencyBusesPage() {
   )
 
   // ========================================
-  // SAVE BUS MUTATION
+  // SAVE BUS AND SEATS MUTATION
   // ========================================
 
   const saveMutation = useMutation({
@@ -409,7 +544,9 @@ function AgencyBusesPage() {
           : text.addSuccess
       )
 
-      closeModal()
+      setModalOpen(false)
+      setEditingBus(null)
+      setForm(initialForm)
     },
 
     onError: (error) => {
@@ -421,7 +558,7 @@ function AgencyBusesPage() {
   })
 
   // ========================================
-  // STATUS MUTATION
+  // CHANGE BUS STATUS
   // ========================================
 
   const statusMutation = useMutation({
@@ -466,6 +603,7 @@ function AgencyBusesPage() {
     setEditingBus(bus)
 
     setForm({
+      ...initialForm,
       plate_number: bus.plate_number || '',
       bus_name: bus.bus_name || '',
       bus_type: bus.bus_type || 'Standard',
@@ -496,26 +634,54 @@ function AgencyBusesPage() {
     }))
   }
 
+  // ========================================
+  // SUBMIT BUS FORM
+  // ========================================
+
   function handleSubmit(event) {
     event.preventDefault()
 
-    const payload = {
-      plate_number: form.plate_number.trim().toUpperCase(),
-      bus_name: form.bus_name.trim(),
-      bus_type: form.bus_type.trim(),
-    }
+    const plateNumber = form.plate_number.trim().toUpperCase()
+    const busName = form.bus_name.trim()
+    const busType = form.bus_type.trim()
 
-    if (
-      !payload.plate_number ||
-      !payload.bus_name ||
-      !payload.bus_type
-    ) {
+    if (!plateNumber || !busName || !busType) {
       toast.error(text.emptyRequired)
       return
     }
 
+    const payload = {
+      plate_number: plateNumber,
+      bus_name: busName,
+      bus_type: busType,
+    }
+
     if (editingBus) {
+      // Editing bus information only.
+      // Existing seats are not replaced.
+
       payload.status = form.status
+    } else {
+      // New bus must contain seat configuration.
+
+      const count = Number(form.seat_count)
+
+      if (
+        !Number.isInteger(count) ||
+        count < 1 ||
+        count > 200
+      ) {
+        toast.error(text.invalidSeatCount)
+        return
+      }
+
+      const seats = generateSeatLayout(
+        count,
+        form.seat_layout,
+        form.seat_type
+      )
+
+      payload.seats = seats
     }
 
     saveMutation.mutate({
@@ -557,7 +723,7 @@ function AgencyBusesPage() {
       <div className="space-y-4">
 
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {text.loading}
+          {isEN ? 'Loading buses...' : 'Imodoka zirimo gufunguka...'}
         </p>
 
         <BusSkeleton />
@@ -624,11 +790,8 @@ function AgencyBusesPage() {
         <div>
 
           <div className="mb-2 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-
             <Activity size={16} />
-
             {text.busManagement}
-
           </div>
 
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -645,10 +808,7 @@ function AgencyBusesPage() {
 
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-[#0D1626]">
 
-            <CalendarDays
-              size={18}
-              className="text-blue-600"
-            />
+            <CalendarDays size={18} className="text-blue-600" />
 
             {new Intl.DateTimeFormat(
               isEN ? 'en-GB' : 'rw-RW',
@@ -668,12 +828,10 @@ function AgencyBusesPage() {
             title={text.refresh}
             className="rounded-xl border border-slate-200 bg-white p-3 text-slate-600 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0D1626] dark:text-slate-300 dark:hover:bg-slate-800"
           >
-
             <RefreshCw
               size={19}
               className={isFetching ? 'animate-spin' : ''}
             />
-
           </button>
 
           <button
@@ -681,11 +839,8 @@ function AgencyBusesPage() {
             onClick={openCreateModal}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
           >
-
             <Plus size={19} />
-
             {text.addBus}
-
           </button>
 
         </div>
@@ -719,13 +874,9 @@ function AgencyBusesPage() {
 
       <section>
 
-        <div className="mb-4">
-
-          <h2 className="text-lg font-bold">
-            {text.allBuses}
-          </h2>
-
-        </div>
+        <h2 className="mb-4 text-lg font-bold">
+          {text.allBuses}
+        </h2>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
@@ -899,10 +1050,12 @@ function AgencyBusesPage() {
                     </td>
 
                     <td className="px-5 py-4">
+
                       <BusStatus
                         status={bus.status}
                         isEN={isEN}
                       />
+
                     </td>
 
                     <td className="px-5 py-4 text-xs text-slate-500 dark:text-slate-400">
@@ -914,8 +1067,6 @@ function AgencyBusesPage() {
                     <td className="px-5 py-4">
 
                       <div className="flex items-center justify-end gap-2">
-
-                        {/* MANAGE SEATS */}
 
                         <button
                           type="button"
@@ -931,8 +1082,6 @@ function AgencyBusesPage() {
                           <Armchair size={16} />
                         </button>
 
-                        {/* EDIT BUS */}
-
                         <button
                           type="button"
                           title={text.edit}
@@ -941,8 +1090,6 @@ function AgencyBusesPage() {
                         >
                           <Pencil size={16} />
                         </button>
-
-                        {/* CHANGE STATUS */}
 
                         <button
                           type="button"
@@ -975,20 +1122,14 @@ function AgencyBusesPage() {
 
                 <tr>
 
-                  <td
-                    colSpan={7}
-                    className="px-5 py-16 text-center"
-                  >
+                  <td colSpan={7} className="px-5 py-16 text-center">
 
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10">
                       <BusFront size={30} />
                     </div>
 
                     <h3 className="mt-4 text-base font-bold">
-                      {search
-                        ? text.noSearchResults
-                        : text.noBuses
-                      }
+                      {search ? text.noSearchResults : text.noBuses}
                     </h3>
 
                     <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
@@ -1020,7 +1161,7 @@ function AgencyBusesPage() {
 
       </section>
 
-      {/* BUS FORM MODAL */}
+      {/* BUS REGISTRATION / EDIT MODAL */}
 
       {modalOpen && (
 
@@ -1037,12 +1178,12 @@ function AgencyBusesPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="bus-form-title"
-            className="my-8 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0D1626]"
+            className="my-8 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0D1626]"
           >
 
             {/* MODAL HEADER */}
 
-            <div className="flex items-center justify-between border-b border-slate-200 p-5 dark:border-slate-800">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0D1626]">
 
               <div className="flex items-center gap-3">
 
@@ -1060,7 +1201,10 @@ function AgencyBusesPage() {
                   </h2>
 
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {text.description}
+                    {editingBus
+                      ? text.editDescription
+                      : text.addTitleDescription
+                    }
                   </p>
 
                 </div>
@@ -1079,131 +1223,435 @@ function AgencyBusesPage() {
 
             </div>
 
-            {/* MODAL FORM */}
+            {/* FORM */}
 
             <form
               onSubmit={handleSubmit}
-              className="space-y-5 p-5"
+              className="space-y-7 p-5 sm:p-6"
             >
 
-              {/* PLATE NUMBER */}
+              {/* BUS INFORMATION */}
 
-              <div>
+              <section>
 
-                <label
-                  htmlFor="plate_number"
-                  className="mb-2 block text-sm font-bold"
-                >
-                  {text.plate}
-                </label>
+                <div className="mb-5 flex items-center gap-3">
 
-                <input
-                  id="plate_number"
-                  name="plate_number"
-                  value={form.plate_number}
-                  onChange={handleFormChange}
-                  placeholder={text.platePlaceholder}
-                  maxLength={40}
-                  required
-                  autoFocus
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold uppercase outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900"
-                />
+                  <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600 dark:bg-blue-500/10">
+                    <BusFront size={20} />
+                  </div>
 
-              </div>
+                  <div>
+                    <h3 className="font-bold">
+                      {text.busDetails}
+                    </h3>
 
-              {/* BUS NAME */}
-
-              <div>
-
-                <label
-                  htmlFor="bus_name"
-                  className="mb-2 block text-sm font-bold"
-                >
-                  {text.busName}
-                </label>
-
-                <input
-                  id="bus_name"
-                  name="bus_name"
-                  value={form.bus_name}
-                  onChange={handleFormChange}
-                  placeholder={text.busNamePlaceholder}
-                  maxLength={150}
-                  required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900"
-                />
-
-              </div>
-
-              {/* BUS TYPE */}
-
-              <div>
-
-                <label
-                  htmlFor="bus_type"
-                  className="mb-2 block text-sm font-bold"
-                >
-                  {text.busType}
-                </label>
-
-                <input
-                  id="bus_type"
-                  name="bus_type"
-                  list="bus-type-options"
-                  value={form.bus_type}
-                  onChange={handleFormChange}
-                  placeholder={text.busTypePlaceholder}
-                  maxLength={80}
-                  required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900"
-                />
-
-                <datalist id="bus-type-options">
-                  <option value="Standard" />
-                  <option value="VIP" />
-                  <option value="Minibus" />
-                  <option value="Coach" />
-                </datalist>
-
-              </div>
-
-              {/* BUS STATUS - EDIT ONLY */}
-
-              {editingBus && (
-
-                <div>
-
-                  <label
-                    htmlFor="bus_status"
-                    className="mb-2 block text-sm font-bold"
-                  >
-                    {text.status}
-                  </label>
-
-                  <select
-                    id="bus_status"
-                    name="status"
-                    value={form.status}
-                    onChange={handleFormChange}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
-                  >
-
-                    <option value="active">
-                      {text.active}
-                    </option>
-
-                    <option value="inactive">
-                      {text.inactive}
-                    </option>
-
-                    <option value="maintenance">
-                      {text.maintenance}
-                    </option>
-
-                  </select>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      {text.description}
+                    </p>
+                  </div>
 
                 </div>
 
+                <div className="grid gap-5 sm:grid-cols-2">
+
+                  {/* PLATE */}
+
+                  <div>
+
+                    <label htmlFor="plate_number" className="mb-2 block text-sm font-bold">
+                      {text.plate}
+                    </label>
+
+                    <input
+                      id="plate_number"
+                      name="plate_number"
+                      value={form.plate_number}
+                      onChange={handleFormChange}
+                      placeholder={text.platePlaceholder}
+                      maxLength={40}
+                      required
+                      autoFocus
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold uppercase outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900"
+                    />
+
+                  </div>
+
+                  {/* BUS NAME */}
+
+                  <div>
+
+                    <label htmlFor="bus_name" className="mb-2 block text-sm font-bold">
+                      {text.busName}
+                    </label>
+
+                    <input
+                      id="bus_name"
+                      name="bus_name"
+                      value={form.bus_name}
+                      onChange={handleFormChange}
+                      placeholder={text.busNamePlaceholder}
+                      maxLength={150}
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900"
+                    />
+
+                  </div>
+
+                  {/* BUS TYPE */}
+
+                  <div>
+
+                    <label htmlFor="bus_type" className="mb-2 block text-sm font-bold">
+                      {text.busType}
+                    </label>
+
+                    <input
+                      id="bus_type"
+                      name="bus_type"
+                      list="bus-type-options"
+                      value={form.bus_type}
+                      onChange={handleFormChange}
+                      placeholder={text.busTypePlaceholder}
+                      maxLength={80}
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900"
+                    />
+
+                    <datalist id="bus-type-options">
+                      <option value="Standard" />
+                      <option value="VIP" />
+                      <option value="Minibus" />
+                      <option value="Coach" />
+                    </datalist>
+
+                  </div>
+
+                  {/* STATUS ONLY FOR EDIT */}
+
+                  {editingBus && (
+
+                    <div>
+
+                      <label htmlFor="bus_status" className="mb-2 block text-sm font-bold">
+                        {text.status}
+                      </label>
+
+                      <select
+                        id="bus_status"
+                        name="status"
+                        value={form.status}
+                        onChange={handleFormChange}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                      >
+
+                        <option value="active">
+                          {text.active}
+                        </option>
+
+                        <option value="inactive">
+                          {text.inactive}
+                        </option>
+
+                        <option value="maintenance">
+                          {text.maintenance}
+                        </option>
+
+                      </select>
+
+                    </div>
+
+                  )}
+
+                </div>
+
+              </section>
+
+              {/* SEAT CONFIGURATION - CREATE ONLY */}
+
+              {!editingBus && (
+
+                <section className="border-t border-slate-200 pt-6 dark:border-slate-800">
+
+                  <div className="mb-5 flex items-center gap-3">
+
+                    <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600 dark:bg-blue-500/10">
+                      <Armchair size={20} />
+                    </div>
+
+                    <div>
+
+                      <h3 className="font-bold">
+                        {text.seatConfiguration}
+                      </h3>
+
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {text.seatInformation}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                  {/* SEAT SETTINGS */}
+
+                  <div className="grid gap-5 sm:grid-cols-3">
+
+                    {/* TOTAL SEATS */}
+
+                    <div>
+
+                      <label htmlFor="seat_count" className="mb-2 block text-sm font-bold">
+                        {text.seatCount}
+                      </label>
+
+                      <input
+                        id="seat_count"
+                        name="seat_count"
+                        type="number"
+                        min="1"
+                        max="200"
+                        step="1"
+                        value={form.seat_count}
+                        onChange={handleFormChange}
+                        placeholder="29"
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900"
+                      />
+
+                    </div>
+
+                    {/* LAYOUT */}
+
+                    <div>
+
+                      <label htmlFor="seat_layout" className="mb-2 block text-sm font-bold">
+                        {text.seatLayout}
+                      </label>
+
+                      <select
+                        id="seat_layout"
+                        name="seat_layout"
+                        value={form.seat_layout}
+                        onChange={handleFormChange}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                      >
+
+                        <option value="2+2">
+                          2 + 2
+                        </option>
+
+                        <option value="2+1">
+                          2 + 1
+                        </option>
+
+                      </select>
+
+                    </div>
+
+                    {/* SEAT TYPE */}
+
+                    <div>
+
+                      <label htmlFor="seat_type" className="mb-2 block text-sm font-bold">
+                        {text.seatType}
+                      </label>
+
+                      <select
+                        id="seat_type"
+                        name="seat_type"
+                        value={form.seat_type}
+                        onChange={handleFormChange}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                      >
+
+                        <option value="standard">
+                          {text.standard}
+                        </option>
+
+                        <option value="vip">
+                          {text.vip}
+                        </option>
+
+                        <option value="accessible">
+                          {text.accessible}
+                        </option>
+
+                      </select>
+
+                    </div>
+
+                  </div>
+
+                  {/* LAYOUT DESCRIPTION */}
+
+                  <div className="mt-4 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-500/20 dark:bg-blue-500/5">
+
+                    <Info size={19} className="mt-0.5 shrink-0 text-blue-600" />
+
+                    <p className="text-xs leading-5 text-blue-700 dark:text-blue-400">
+                      {form.seat_layout === '2+2'
+                        ? text.layout22
+                        : text.layout21
+                      }
+                      {' — '}
+                      {text.aisle}: column ya 3 isigwamo intebe.
+                    </p>
+
+                  </div>
+
+                  {/* LIVE SEAT PREVIEW */}
+
+                  <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60 sm:p-6">
+
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+
+                      <div>
+
+                        <h4 className="font-bold">
+                          {text.seatPreview}
+                        </h4>
+
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          {text.seatsReady}
+                        </p>
+
+                      </div>
+
+                      <div className="rounded-full bg-blue-600 px-4 py-2 text-sm font-extrabold text-white">
+                        {formatNumber(seatPreview.length)} / 200
+                      </div>
+
+                    </div>
+
+                    {seatPreview.length === 0 ? (
+
+                      <div className="rounded-xl border border-dashed border-slate-300 py-10 text-center dark:border-slate-700">
+
+                        <Armchair size={28} className="mx-auto text-slate-400" />
+
+                        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                          {text.noSeatPreview}
+                        </p>
+
+                      </div>
+
+                    ) : (
+
+                      <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
+
+                        <div className="mb-5 rounded-xl border border-slate-200 bg-white py-3 text-center text-[10px] font-extrabold tracking-[0.2em] text-slate-400 dark:border-slate-700 dark:bg-[#0D1626]">
+                          {isEN ? 'FRONT / DRIVER' : 'IMBERE / UMWOFARI'}
+                        </div>
+
+                        {Array.from(
+                          { length: previewRowCount },
+                          (_, index) => {
+                            const row = index + 1
+
+                            const rowSeats = seatPreview.filter(
+                              (seat) => seat.seat_row === row
+                            )
+
+                            const leftSeats = rowSeats.filter(
+                              (seat) => seat.seat_column < 3
+                            )
+
+                            const rightSeats = rowSeats.filter(
+                              (seat) => seat.seat_column > 3
+                            )
+
+                            return (
+                              <div
+                                key={row}
+                                className="flex items-center justify-center gap-3"
+                              >
+
+                                {/* LEFT SIDE */}
+
+                                <div className="flex flex-1 justify-end gap-2">
+                                  {leftSeats.map((seat) => (
+                                    <div
+                                      key={seat.seat_number}
+                                      title={seat.seat_number}
+                                      className="flex min-h-12 min-w-0 flex-1 max-w-16 flex-col items-center justify-center rounded-xl border border-blue-200 bg-blue-50 p-2 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400"
+                                    >
+                                      <Armchair size={17} />
+                                      <span className="mt-1 text-[10px] font-extrabold">
+                                        {seat.seat_number}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+
+                                {/* AISLE */}
+
+                                <div className="flex w-8 shrink-0 items-center justify-center">
+                                  <span className="text-[8px] font-bold text-slate-400 [writing-mode:vertical-rl]">
+                                    {text.aisle}
+                                  </span>
+                                </div>
+
+                                {/* RIGHT SIDE */}
+
+                                <div className="flex flex-1 justify-start gap-2">
+                                  {rightSeats.map((seat) => (
+                                    <div
+                                      key={seat.seat_number}
+                                      title={seat.seat_number}
+                                      className="flex min-h-12 min-w-0 flex-1 max-w-16 flex-col items-center justify-center rounded-xl border border-blue-200 bg-blue-50 p-2 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400"
+                                    >
+                                      <Armchair size={17} />
+                                      <span className="mt-1 text-[10px] font-extrabold">
+                                        {seat.seat_number}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+
+                              </div>
+                            )
+                          }
+                        )}
+
+                      </div>
+
+                    )}
+
+                    <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-slate-200 pt-4 dark:border-slate-700">
+
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <span className="h-3 w-3 rounded bg-blue-500" />
+                        {text.standard}
+                      </div>
+
+                      <div className="text-xs text-slate-500">
+                        {text.rows}: {previewRowCount}
+                      </div>
+
+                      <div className="text-xs text-slate-500">
+                        {text.seats}: {seatPreview.length}
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                </section>
+
+              )}
+
+              {/* EDIT NOTICE */}
+
+              {editingBus && (
+                <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
+
+                  <Info size={19} className="mt-0.5 shrink-0 text-amber-600" />
+
+                  <p className="text-xs leading-5 text-amber-700 dark:text-amber-400">
+                    {text.manageSeatHint}
+                  </p>
+
+                </div>
               )}
 
               {/* MODAL ACTIONS */}
@@ -1221,15 +1669,17 @@ function AgencyBusesPage() {
 
                 <button
                   type="submit"
-                  disabled={saveMutation.isPending}
+                  disabled={
+                    saveMutation.isPending ||
+                    (!editingBus && seatPreview.length === 0)
+                  }
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
 
-                  {saveMutation.isPending && (
-                    <RefreshCw
-                      size={17}
-                      className="animate-spin"
-                    />
+                  {saveMutation.isPending ? (
+                    <RefreshCw size={17} className="animate-spin" />
+                  ) : (
+                    <Save size={17} />
                   )}
 
                   {saveMutation.isPending
