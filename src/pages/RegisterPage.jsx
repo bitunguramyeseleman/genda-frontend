@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+
+import { Link, useNavigate } from 'react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { UserRound, Phone, LockKeyhole } from 'lucide-react'
@@ -6,16 +7,55 @@ import { useLanguage } from '../context/LanguageContext'
 
 function RegisterPage() {
   const { t } = useLanguage()
+  const navigate = useNavigate()
+
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
-    toast.info(
-      t('register.notConnected')
-    )
+    if (isSubmitting) return
+
+    setIsSubmitting(true)
+
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          password,
+        }),
+      })
+
+      const result = await response.json().catch(() => ({}))
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || 'Kwiyandikisha ntibyashobotse.'
+        )
+      }
+
+      toast.success(
+        result.message || 'Konti yawe yakozwe neza.'
+      )
+
+      navigate(result.redirectTo || '/')
+
+    } catch (error) {
+      toast.error(
+        error.message || 'Habaye ikibazo. Ongera ugerageze.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -50,7 +90,9 @@ function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder={t('register.fullNamePlaceholder')}
+                autoComplete="name"
                 required
+                minLength={2}
                 maxLength={150}
                 className="w-full bg-transparent py-3.5 text-sm outline-none"
               />
@@ -70,7 +112,9 @@ function RegisterPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+2507..."
+                autoComplete="tel"
                 required
+                maxLength={25}
                 className="w-full bg-transparent py-3.5 text-sm outline-none"
               />
             </div>
@@ -89,7 +133,9 @@ function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t('register.passwordPlaceholder')}
+                autoComplete="new-password"
                 minLength={8}
+                maxLength={128}
                 required
                 className="w-full bg-transparent py-3.5 text-sm outline-none"
               />
@@ -102,9 +148,10 @@ function RegisterPage() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700"
+            disabled={isSubmitting}
+            className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {t('register.submit')}
+            {isSubmitting ? 'Birimo gukora konti...' : t('register.submit')}
           </button>
 
         </form>

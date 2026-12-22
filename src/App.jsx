@@ -27,8 +27,20 @@ const AgenciesPage = lazy(
   () => import('./pages/AgenciesPage')
 )
 
+const AgencyRoutesPage = lazy(
+  () => import('./pages/AgencyRoutesPage')
+)
+
 const TripsPage = lazy(
   () => import('./pages/TripsPage')
+)
+
+const TripSeatsPage = lazy(
+  () => import('./pages/TripSeatsPage')
+)
+
+const PassengerTicketPage = lazy(
+  () => import('./pages/PassengerTicketPage')
 )
 
 const LoginPage = lazy(
@@ -71,6 +83,22 @@ const AgencyBusSeatsPage = lazy(
   () => import('./pages/agency/AgencyBusSeatsPage')
 )
 
+const AgencyRoutesPageAdmin = lazy(
+  () => import('./pages/agency/AgencyRoutesPage')
+)
+
+const AgencyTripsPage = lazy(
+  () => import('./pages/agency/AgencyTripsPage')
+)
+
+const AgencyPaymentMethodsPage = lazy(
+  () => import('./pages/agency/AgencyPaymentMethodsPage')
+)
+
+const AgencyPaymentsPage = lazy(
+  () => import('./pages/agency/AgencyPaymentsPage')
+)
+
 const AgencyAdminAcceptInvitationPage = lazy(
   () => import('./pages/admin/AgencyAdminAcceptInvitationPage')
 )
@@ -90,42 +118,107 @@ function App() {
 
       <Routes>
 
-        {/* =================================
-            PUBLIC WEBSITE
-        ================================= */}
+        {/* ================================= */}
+        {/* PUBLIC WEBSITE */}
+        {/* ================================= */}
 
         <Route element={<PublicLayout />}>
 
           <Route
             path="/"
-            element={<HomePage />}
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <HomePage />
+              </Suspense>
+            }
           />
+
+          {/* VERIFIED AGENCIES */}
 
           <Route
             path="/ibigo"
-            element={<AgenciesPage />}
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AgenciesPage />
+              </Suspense>
+            }
           />
+
+          {/* SELECTED AGENCY ROUTES */}
+
+          <Route
+            path="/ibigo/:agencyId/ingendo"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AgencyRoutesPage />
+              </Suspense>
+            }
+          />
+
+          {/* ALL TRIPS SEARCH */}
 
           <Route
             path="/ingendo"
-            element={<TripsPage />}
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <TripsPage />
+              </Suspense>
+            }
           />
+
+          {/* PASSENGER SEAT SELECTION */}
+
+          <Route
+            path="/ingendo/:tripId/intebe"
+            element={
+              <ProtectedRoute allowedRoles={['passenger']}>
+                <Suspense fallback={<PageLoader />}>
+                  <TripSeatsPage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* PASSENGER TICKET */}
+
+          <Route
+            path="/amatike/:bookingId"
+            element={
+              <ProtectedRoute allowedRoles={['passenger']}>
+                <Suspense fallback={<PageLoader />}>
+                  <PassengerTicketPage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* LOGIN */}
 
           <Route
             path="/injira"
-            element={<LoginPage />}
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <LoginPage />
+              </Suspense>
+            }
           />
+
+          {/* REGISTER */}
 
           <Route
             path="/iyandikishe"
-            element={<RegisterPage />}
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <RegisterPage />
+              </Suspense>
+            }
           />
 
         </Route>
 
-        {/* =================================
-            AGENCY ADMIN INVITATION
-        ================================= */}
+        {/* ================================= */}
+        {/* AGENCY ADMIN INVITATION */}
+        {/* ================================= */}
 
         <Route
           path="/agency-admin/accept-invitation"
@@ -136,9 +229,9 @@ function App() {
           }
         />
 
-        {/* =================================
-            SUPER ADMIN CENTER
-        ================================= */}
+        {/* ================================= */}
+        {/* SUPER ADMIN CENTER */}
+        {/* ================================= */}
 
         <Route
           path="/developer/center"
@@ -171,9 +264,9 @@ function App() {
 
         </Route>
 
-        {/* =================================
-            AGENCY ADMIN CENTER
-        ================================= */}
+        {/* ================================= */}
+        {/* AGENCY ADMIN CENTER */}
+        {/* ================================= */}
 
         <Route
           path="/agency/center"
@@ -219,11 +312,55 @@ function App() {
             }
           />
 
+          {/* ROUTE MANAGEMENT */}
+
+          <Route
+            path="routes"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AgencyRoutesPageAdmin />
+              </Suspense>
+            }
+          />
+
+          {/* TRIPS & SCHEDULES MANAGEMENT */}
+
+          <Route
+            path="trips"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AgencyTripsPage />
+              </Suspense>
+            }
+          />
+
+          {/* PAYMENT METHODS */}
+
+          <Route
+            path="payment-methods"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AgencyPaymentMethodsPage />
+              </Suspense>
+            }
+          />
+
+          {/* PAYMENT VERIFICATION */}
+
+          <Route
+            path="payments"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AgencyPaymentsPage />
+              </Suspense>
+            }
+          />
+
         </Route>
 
-        {/* =================================
-            NOT FOUND
-        ================================= */}
+        {/* ================================= */}
+        {/* NOT FOUND */}
+        {/* ================================= */}
 
         <Route
           path="*"

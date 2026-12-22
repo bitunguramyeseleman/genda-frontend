@@ -11,21 +11,23 @@ import {
 import {
   LayoutDashboard,
   BusFront,
-  Armchair,
   Route,
-  CalendarClock,
-  Ticket,
   CreditCard,
-  BarChart3,
-  MessageSquare,
-  Settings,
-  ShieldCheck,
+  Smartphone,
   Menu,
   X,
   ChevronRight,
   Globe,
   LogOut,
+  ShieldCheck,
   Users,
+  Settings,
+  CalendarClock,
+  Ticket,
+  BarChart3,
+  MessageSquare,
+  Armchair,
+  LockKeyhole,
 } from 'lucide-react'
 
 import { toast } from 'sonner'
@@ -56,6 +58,9 @@ function AgencyAdminLayout() {
     user?.fullName ||
     (isEN ? 'Agency Admin' : 'Admin w’Ikigo')
 
+  const adminInitial =
+    adminName.trim().charAt(0).toUpperCase() || 'A'
+
   // ======================================
   // TRANSLATIONS
   // ======================================
@@ -81,31 +86,21 @@ function AgencyAdminLayout() {
 
     dashboard: isEN ? 'Dashboard' : 'Dashboard',
 
-    buses: isEN ? 'My Buses' : 'Imodoka z’ikigo',
+    buses: isEN
+      ? 'Buses & Seats'
+      : 'Imodoka n’imyanya',
 
-    seats: isEN ? 'Bus Seats' : 'Imyanya y’abagenzi',
+    routes: isEN
+      ? 'Routes & Stations'
+      : 'Inzira n’amagaraje',
 
-    routes: isEN ? 'Routes & Stations' : 'Inzira n’amagaraje',
+    paymentMethods: isEN
+      ? 'Payment Methods'
+      : 'Uburyo bwo kwishyura',
 
-    trips: isEN
-      ? 'Trips & Schedules'
-      : 'Ingendo n’amasaha',
-
-    bookings: isEN ? 'Bookings' : 'Amabooking',
-
-    passengers: isEN ? 'Passengers' : 'Abagenzi',
-
-    payments: isEN ? 'Payments' : 'Ubwishyu',
-
-    reports: isEN
-      ? 'Reports & Analytics'
-      : 'Raporo n’isesengura',
-
-    messages: isEN ? 'Messages' : 'Ubutumwa',
-
-    settings: isEN
-      ? 'Settings'
-      : 'Igenamiterere',
+    payments: isEN
+      ? 'Payment Verification'
+      : 'Kwemeza ubwishyu',
 
     website: isEN
       ? 'Visit website'
@@ -119,10 +114,6 @@ function AgencyAdminLayout() {
       ? 'Agency workspace'
       : 'Ahakorerwa mu kigo',
 
-    comingSoon: isEN
-      ? 'Coming soon'
-      : 'Birategurwa',
-
     logout: isEN
       ? 'Sign out'
       : 'Sohoka',
@@ -130,10 +121,29 @@ function AgencyAdminLayout() {
     logoutError: isEN
       ? 'Unable to sign out.'
       : 'Ntibyashobotse gusohoka muri system.',
+
+    logoutSuccess: isEN
+      ? 'You have signed out successfully.'
+      : 'Wasohotse muri system neza.',
+
+    security: isEN
+      ? 'Protected agency account'
+      : 'Konti y’ikigo irinzwe',
+
+    menu: isEN ? 'Navigation' : 'Aho ujya',
+
+    closeSidebar: isEN
+      ? 'Close sidebar'
+      : 'Funga menu',
+
+    openSidebar: isEN
+      ? 'Open sidebar'
+      : 'Fungura menu',
   }
 
   // ======================================
   // SIDEBAR MENU
+  // Only registered pages are included.
   // ======================================
 
   const menuGroups = [
@@ -145,6 +155,7 @@ function AgencyAdminLayout() {
           label: text.dashboard,
           icon: LayoutDashboard,
           path: '/agency/center',
+          end: true,
         },
       ],
     },
@@ -160,18 +171,9 @@ function AgencyAdminLayout() {
         },
 
         {
-          label: text.seats,
-          icon: Armchair,
-        },
-
-        {
           label: text.routes,
           icon: Route,
-        },
-
-        {
-          label: text.passengers,
-          icon: Users,
+          path: '/agency/center/routes',
         },
       ],
     },
@@ -181,39 +183,15 @@ function AgencyAdminLayout() {
 
       items: [
         {
-          label: text.trips,
-          icon: CalendarClock,
-        },
-
-        {
-          label: text.bookings,
-          icon: Ticket,
+          label: text.paymentMethods,
+          icon: Smartphone,
+          path: '/agency/center/payment-methods',
         },
 
         {
           label: text.payments,
           icon: CreditCard,
-        },
-
-        {
-          label: text.reports,
-          icon: BarChart3,
-        },
-
-        {
-          label: text.messages,
-          icon: MessageSquare,
-        },
-      ],
-    },
-
-    {
-      title: text.system,
-
-      items: [
-        {
-          label: text.settings,
-          icon: Settings,
+          path: '/agency/center/payments',
         },
       ],
     },
@@ -232,16 +210,25 @@ function AgencyAdminLayout() {
   // ======================================
 
   async function handleLogout() {
+    if (loggingOut) return
+
     try {
       setLoggingOut(true)
 
       await logout()
 
+      closeSidebar()
+
+      toast.success(text.logoutSuccess)
+
       navigate('/injira', {
         replace: true,
       })
     } catch (error) {
-      console.error('Agency Admin logout error:', error)
+      console.error(
+        'Agency Admin logout error:',
+        error
+      )
 
       toast.error(text.logoutError)
     } finally {
@@ -256,18 +243,24 @@ function AgencyAdminLayout() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#090F1B] dark:text-white">
 
-      {/* MOBILE OVERLAY */}
+      {/* ==================================
+          MOBILE SIDEBAR OVERLAY
+      ================================== */}
 
       {sidebarOpen && (
+
         <button
           type="button"
-          aria-label="Close sidebar"
+          aria-label={text.closeSidebar}
           onClick={closeSidebar}
           className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm lg:hidden"
         />
+
       )}
 
-      {/* SIDEBAR */}
+      {/* ==================================
+          SIDEBAR
+      ================================== */}
 
       <aside
         className={`
@@ -291,9 +284,7 @@ function AgencyAdminLayout() {
           >
 
             <div className="rounded-xl bg-blue-600 p-2.5 text-white shadow-lg shadow-blue-600/20">
-
               <BusFront size={25} />
-
             </div>
 
             <div>
@@ -314,11 +305,9 @@ function AgencyAdminLayout() {
             type="button"
             onClick={closeSidebar}
             className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
-            aria-label="Close menu"
+            aria-label={text.closeSidebar}
           >
-
             <X size={20} />
-
           </button>
 
         </div>
@@ -329,10 +318,8 @@ function AgencyAdminLayout() {
 
           <div className="flex items-center gap-3">
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
               <ShieldCheck size={22} />
-
             </div>
 
             <div className="min-w-0">
@@ -349,11 +336,27 @@ function AgencyAdminLayout() {
 
           </div>
 
+          <div className="mt-3 flex items-center gap-2 border-t border-blue-100 pt-3 text-[11px] font-medium text-blue-700 dark:border-blue-500/10 dark:text-blue-400">
+
+            <LockKeyhole size={13} />
+
+            {text.security}
+
+          </div>
+
         </div>
 
         {/* NAVIGATION */}
 
-        <nav className="mt-6 flex-1 space-y-7 overflow-y-auto px-4 pb-6">
+        <div className="mt-6 px-7">
+
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">
+            {text.menu}
+          </p>
+
+        </div>
+
+        <nav className="mt-4 flex-1 space-y-7 overflow-y-auto px-4 pb-6">
 
           {menuGroups.map((group) => (
 
@@ -369,51 +372,36 @@ function AgencyAdminLayout() {
 
                   const Icon = item.icon
 
-                  if (item.path) {
-
-                    return (
-                      <NavLink
-                        key={item.label}
-                        to={item.path}
-                        end
-                        onClick={closeSidebar}
-                        className={({ isActive }) => `
-                          group flex items-center gap-3 rounded-xl
-                          px-3 py-3 text-sm font-semibold
-                          transition-all
-                          ${
-                            isActive
-                              ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
-                              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                          }
-                        `}
-                      >
-
-                        <Icon size={19} />
-
-                        <span>{item.label}</span>
-
-                        <ChevronRight
-                          size={16}
-                          className="ml-auto"
-                        />
-
-                      </NavLink>
-                    )
-                  }
-
                   return (
-                    <div
-                      key={item.label}
-                      title={text.comingSoon}
-                      className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 opacity-70"
+
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end={Boolean(item.end)}
+                      onClick={closeSidebar}
+                      className={({ isActive }) => `
+                        group flex items-center gap-3 rounded-xl
+                        px-3 py-3 text-sm font-semibold
+                        transition-all
+                        ${
+                          isActive
+                            ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
+                            : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                        }
+                      `}
                     >
 
                       <Icon size={19} />
 
                       <span>{item.label}</span>
 
-                    </div>
+                      <ChevronRight
+                        size={16}
+                        className="ml-auto transition-transform group-hover:translate-x-1"
+                      />
+
+                    </NavLink>
+
                   )
                 })}
 
@@ -450,20 +438,32 @@ function AgencyAdminLayout() {
             type="button"
             disabled={loggingOut}
             onClick={handleLogout}
-            className="mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-500/10"
+            className="mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-500/10"
           >
 
-            <LogOut size={19} />
+            {loggingOut ? (
+              <span className="h-[19px] w-[19px] animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
+            ) : (
+              <LogOut size={19} />
+            )}
 
             {loggingOut ? '...' : text.logout}
 
           </button>
 
-          <div className="mt-3 flex items-center gap-2 px-3 text-xs text-emerald-600 dark:text-emerald-400">
+          <div className="mt-3 flex items-center justify-between px-3">
 
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
 
-            {text.online}
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+
+              {text.online}
+
+            </div>
+
+            <span className="text-[10px] text-slate-400">
+              GendaCom
+            </span>
 
           </div>
 
@@ -471,7 +471,9 @@ function AgencyAdminLayout() {
 
       </aside>
 
-      {/* MAIN CONTENT AREA */}
+      {/* ==================================
+          MAIN CONTENT
+      ================================== */}
 
       <div className="min-h-screen lg:pl-[280px]">
 
@@ -479,17 +481,17 @@ function AgencyAdminLayout() {
 
         <header className="sticky top-0 z-30 flex h-[82px] items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl dark:border-slate-800 dark:bg-[#0D1626]/90 sm:px-6 lg:px-8">
 
+          {/* LEFT */}
+
           <div className="flex min-w-0 items-center gap-3">
 
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               className="rounded-xl border border-slate-200 p-2.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 lg:hidden"
-              aria-label="Open menu"
+              aria-label={text.openSidebar}
             >
-
               <Menu size={21} />
-
             </button>
 
             <div className="min-w-0">
@@ -506,6 +508,8 @@ function AgencyAdminLayout() {
 
           </div>
 
+          {/* RIGHT */}
+
           <div className="flex items-center gap-2">
 
             <LanguageSwitcher />
@@ -516,7 +520,7 @@ function AgencyAdminLayout() {
 
               <div className="text-right">
 
-                <p className="text-sm font-bold">
+                <p className="max-w-[150px] truncate text-sm font-bold">
                   {adminName}
                 </p>
 
@@ -526,8 +530,8 @@ function AgencyAdminLayout() {
 
               </div>
 
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-bold text-white">
-                {adminName.charAt(0).toUpperCase()}
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 font-bold text-white">
+                {adminInitial}
               </div>
 
             </div>

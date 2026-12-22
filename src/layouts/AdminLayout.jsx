@@ -1,9 +1,11 @@
+
 import { useState } from 'react'
 
 import {
   Outlet,
   Link,
   NavLink,
+  useNavigate,
 } from 'react-router'
 
 import {
@@ -25,20 +27,36 @@ import {
   X,
   ChevronRight,
   Globe,
+  LogOut,
+  LoaderCircle,
 } from 'lucide-react'
 
+import { toast } from 'sonner'
+
 import { useLanguage } from '../context/LanguageContext'
+import { useAuth } from '../context/AuthContext'
+
 import ThemeToggle from '../components/ThemeToggle'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+
   const { language } = useLanguage()
+  const { logout, user } = useAuth()
+
+  const navigate = useNavigate()
 
   const isEN = language === 'EN'
 
+  const adminName =
+    user?.full_name ||
+    user?.fullName ||
+    (isEN ? 'Super Admin' : 'Admin Mukuru')
+
   const text = {
-    adminCenter: isEN ? 'Admin Center' : 'Admin Center',
+    adminCenter: 'Admin Center',
     superAdmin: isEN ? 'Super Admin' : 'Admin Mukuru',
     overview: isEN ? 'Overview' : 'Incamake',
     management: isEN ? 'Management' : 'Imicungire',
@@ -63,13 +81,18 @@ function AdminLayout() {
     online: isEN ? 'System online' : 'Sisitemu iri gukora',
     workspace: isEN ? 'Workspace' : 'Ahakorerwa',
 
-    welcome: isEN ? 'Welcome back' : 'Murakaza neza',
-    subtitle: isEN
-      ? 'Manage and monitor your GendaCom platform.'
-      : 'Genzura kandi ucunge ibikorwa byose bya GendaCom.',
-
     comingSoon: isEN ? 'Coming soon' : 'Birategurwa',
+
+    logout: isEN ? 'Sign out' : 'Sohoka',
+    loggingOut: isEN ? 'Signing out...' : 'Turimo gusohoka...',
+    logoutError: isEN
+      ? 'Unable to sign out.'
+      : 'Ntibyashobotse gusohoka muri system.',
   }
+
+  // ======================================
+  // SIDEBAR MENU
+  // ======================================
 
   const menuGroups = [
     {
@@ -79,39 +102,74 @@ function AdminLayout() {
           label: text.dashboard,
           icon: LayoutDashboard,
           path: '/developer/center/big',
-          active: true,
         },
       ],
     },
+
     {
       title: text.management,
       items: [
         {
-  label: text.agencies,
-  icon: Building2,
-  path: '/developer/center/agencies',
-},
-        { label: text.agencyAdmins, icon: UserCog },
-        { label: text.users, icon: Users },
-        { label: text.stations, icon: MapPin },
-        { label: text.routes, icon: Route },
+          label: text.agencies,
+          icon: Building2,
+          path: '/developer/center/agencies',
+        },
+        {
+          label: text.agencyAdmins,
+          icon: UserCog,
+        },
+        {
+          label: text.users,
+          icon: Users,
+        },
+        {
+          label: text.stations,
+          icon: MapPin,
+        },
+        {
+          label: text.routes,
+          icon: Route,
+        },
       ],
     },
+
     {
       title: text.operations,
       items: [
-        { label: text.buses, icon: BusFront },
-        { label: text.trips, icon: CalendarClock },
-        { label: text.bookings, icon: Ticket },
-        { label: text.payments, icon: CreditCard },
-        { label: text.reports, icon: BarChart3 },
-        { label: text.messages, icon: MessageSquare },
+        {
+          label: text.buses,
+          icon: BusFront,
+        },
+        {
+          label: text.trips,
+          icon: CalendarClock,
+        },
+        {
+          label: text.bookings,
+          icon: Ticket,
+        },
+        {
+          label: text.payments,
+          icon: CreditCard,
+        },
+        {
+          label: text.reports,
+          icon: BarChart3,
+        },
+        {
+          label: text.messages,
+          icon: MessageSquare,
+        },
       ],
     },
+
     {
       title: text.system,
       items: [
-        { label: text.settings, icon: Settings },
+        {
+          label: text.settings,
+          icon: Settings,
+        },
       ],
     },
   ]
@@ -120,10 +178,41 @@ function AdminLayout() {
     setSidebarOpen(false)
   }
 
+  // ======================================
+  // LOGOUT
+  // ======================================
+
+  async function handleLogout() {
+    if (loggingOut) return
+
+    try {
+      setLoggingOut(true)
+
+      await logout()
+
+      navigate('/injira', {
+        replace: true,
+      })
+
+    } catch (error) {
+      console.error('Super Admin logout error:', error)
+
+      toast.error(text.logoutError)
+
+    } finally {
+      setLoggingOut(false)
+    }
+  }
+
+  // ======================================
+  // RENDER
+  // ======================================
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#090F1B] dark:text-white">
 
       {/* MOBILE OVERLAY */}
+
       {sidebarOpen && (
         <button
           type="button"
@@ -134,6 +223,7 @@ function AdminLayout() {
       )}
 
       {/* SIDEBAR */}
+
       <aside
         className={`
           fixed inset-y-0 left-0 z-50 flex w-[280px]
@@ -146,6 +236,7 @@ function AdminLayout() {
       >
 
         {/* BRAND */}
+
         <div className="flex h-[82px] items-center justify-between border-b border-slate-200 px-6 dark:border-slate-800">
 
           <Link
@@ -180,6 +271,7 @@ function AdminLayout() {
         </div>
 
         {/* ADMIN PROFILE */}
+
         <div className="mx-4 mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-3 dark:border-blue-500/10 dark:bg-blue-500/5">
 
           <div className="flex items-center gap-3">
@@ -190,11 +282,11 @@ function AdminLayout() {
 
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">
-                {text.superAdmin}
+                {adminName}
               </p>
 
               <p className="mt-0.5 text-xs text-blue-600 dark:text-blue-400">
-                GendaCom
+                {text.superAdmin}
               </p>
             </div>
 
@@ -203,6 +295,7 @@ function AdminLayout() {
         </div>
 
         {/* NAVIGATION */}
+
         <nav className="mt-6 flex-1 space-y-7 overflow-y-auto px-4 pb-6">
 
           {menuGroups.map((group) => (
@@ -237,6 +330,7 @@ function AdminLayout() {
                       >
                         <Icon size={19} />
                         <span>{item.label}</span>
+
                         <ChevronRight
                           size={16}
                           className="ml-auto"
@@ -265,19 +359,44 @@ function AdminLayout() {
         </nav>
 
         {/* SIDEBAR BOTTOM */}
+
         <div className="border-t border-slate-200 p-4 dark:border-slate-800">
 
           <Link
             to="/"
+            onClick={closeSidebar}
             className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <Globe size={19} />
+
             {text.website}
+
             <ChevronRight size={16} className="ml-auto" />
           </Link>
 
+          {/* LOGOUT BUTTON */}
+
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={handleLogout}
+            className="mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-500/10"
+          >
+            {loggingOut ? (
+              <LoaderCircle
+                size={19}
+                className="animate-spin"
+              />
+            ) : (
+              <LogOut size={19} />
+            )}
+
+            {loggingOut ? text.loggingOut : text.logout}
+          </button>
+
           <div className="mt-3 flex items-center gap-2 px-3 text-xs text-emerald-600 dark:text-emerald-400">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
+
             {text.online}
           </div>
 
@@ -286,9 +405,11 @@ function AdminLayout() {
       </aside>
 
       {/* MAIN CONTENT AREA */}
+
       <div className="min-h-screen lg:pl-[280px]">
 
         {/* TOPBAR */}
+
         <header className="sticky top-0 z-30 flex h-[82px] items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl dark:border-slate-800 dark:bg-[#0D1626]/90 sm:px-6 lg:px-8">
 
           <div className="flex min-w-0 items-center gap-3">
@@ -324,16 +445,16 @@ function AdminLayout() {
 
               <div className="text-right">
                 <p className="text-sm font-bold">
-                  {text.superAdmin}
+                  {adminName}
                 </p>
 
                 <p className="text-xs text-slate-400">
-                  GendaCom
+                  {text.superAdmin}
                 </p>
               </div>
 
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-bold text-white">
-                SA
+                {adminName.charAt(0).toUpperCase()}
               </div>
 
             </div>
@@ -343,10 +464,9 @@ function AdminLayout() {
         </header>
 
         {/* PAGE CONTENT */}
+
         <main className="min-h-[calc(100vh-82px)] p-4 sm:p-6 lg:p-8">
-
           <Outlet />
-
         </main>
 
       </div>
