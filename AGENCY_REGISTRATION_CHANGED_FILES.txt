@@ -1,0 +1,15 @@
+Frontend files changed for Agency Registration
+
+1. src/pages/AgencyRegistrationPage.jsx (new)
+2. src/App.jsx (public route /iyandikishe/ikigo)
+3. src/components/Navbar.jsx (agency registration nav link)
+4. src/pages/AgenciesPage.jsx (Register an agency button)
+5. src/i18n/translations.js (Kinyarwanda and English label)
+
+Backend files changed
+
+1. src/routes/public-agencies.routes.js
+   Adds POST /api/public/agencies/register. The endpoint writes a new agency
+   with status=pending and created_by=NULL, using the existing agencies schema.
+
+No database migration is required for the current agencies table schema.

@@ -27,6 +27,10 @@ const AgenciesPage = lazy(
   () => import('./pages/AgenciesPage')
 )
 
+const AgencyRegistrationPage = lazy(
+  () => import('./pages/AgencyRegistrationPage')
+)
+
 const AgencyRoutesPage = lazy(
   () => import('./pages/AgencyRoutesPage')
 )
@@ -140,6 +144,17 @@ function App() {
             element={
               <Suspense fallback={<PageLoader />}>
                 <AgenciesPage />
+              </Suspense>
+            }
+          />
+
+          {/* AGENCY REGISTRATION */}
+
+          <Route
+            path="/iyandikishe/ikigo"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AgencyRegistrationPage />
               </Suspense>
             }
           />

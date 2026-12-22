@@ -86,6 +86,10 @@ function Navbar() {
       name: t('nav.trips'),
       path: '/ingendo',
     },
+    {
+      name: t('nav.agencyRegister'),
+      path: '/iyandikishe/ikigo',
+    },
   ]
 
   const navClass = ({ isActive }) =>

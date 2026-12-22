@@ -259,25 +259,30 @@ function AgenciesPage() {
 
         </div>
 
-        {/* REFRESH */}
+        {/* AGENCY REGISTRATION AND REFRESH */}
 
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <Link
+            to="/iyandikishe/ikigo"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
+          >
+            <Building2 size={17} />
+            {isEN ? 'Register an agency' : 'Andikisha ikigo'}
+          </Link>
 
-          <RefreshCw
-            size={17}
-            className={
-              isFetching ? 'animate-spin' : ''
-            }
-          />
-
-          {isEN ? 'Refresh' : 'Kuvugurura'}
-
-        </button>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RefreshCw
+              size={17}
+              className={isFetching ? 'animate-spin' : ''}
+            />
+            {isEN ? 'Refresh' : 'Kuvugurura'}
+          </button>
+        </div>
 
       </div>
 
