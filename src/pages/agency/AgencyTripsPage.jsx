@@ -1,5 +1,4 @@
-
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import {
   useMutation,
@@ -16,7 +15,6 @@ import {
   Search,
   Route as RouteIcon,
   MapPin,
-  Wallet,
   CheckCircle2,
   AlertCircle,
   X,
@@ -54,19 +52,125 @@ function extractArray(body, keys = []) {
 }
 
 function extractObject(body) {
-  return (
-    body?.data?.route ||
-    body?.data?.trip ||
-    body?.data ||
+  const data = body?.data ?? body ?? {}
+
+  const route =
+    data?.route ||
+    data?.trip ||
     body?.route ||
     body?.trip ||
-    body ||
-    {}
-  )
+    data
+
+  const stops =
+    data?.stops ||
+    data?.routeStops ||
+    data?.route_stops ||
+    route?.stops ||
+    route?.routeStops ||
+    route?.route_stops
+
+  return {
+    ...(route && typeof route === 'object' ? route : {}),
+    ...(Array.isArray(stops) ? { stops } : {}),
+    segmentPrices: Array.isArray(data?.segmentPrices)
+      ? data.segmentPrices
+      : [],
+  }
 }
 
 function getStopId(stop) {
   return stop?.id || stop?.route_stop_id
+}
+
+function getStopName(stop, index) {
+  return (
+    stop?.station_name ||
+    stop?.station?.name ||
+    stop?.name ||
+    `Stop ${index + 1}`
+  )
+}
+
+// ========================================
+// AUTOMATIC SUB-ROUTES
+// ========================================
+
+// Example:
+// Kigali -> Rwamagana -> Kayonza -> Nyagatare
+//
+// Automatically generates:
+// Kigali -> Rwamagana
+// Kigali -> Kayonza
+// Kigali -> Nyagatare
+// Rwamagana -> Kayonza
+// Rwamagana -> Nyagatare
+// Kayonza -> Nyagatare
+//
+// Prices are calculated by adding the adjacent
+// segment prices between the selected stops.
+
+function buildSubRoutes(stops = [], segmentPrices = []) {
+  const results = []
+
+  for (
+    let fromIndex = 0;
+    fromIndex < stops.length - 1;
+    fromIndex++
+  ) {
+    let cumulativePrice = 0
+    let priceComplete = true
+
+    for (
+      let toIndex = fromIndex + 1;
+      toIndex < stops.length;
+      toIndex++
+    ) {
+      const segment = segmentPrices[toIndex - 1]
+
+      const priceText = String(
+        segment?.price ?? ''
+      ).trim()
+
+      const segmentPrice = Number(priceText)
+
+      const validPrice =
+        /^\d{1,10}(?:\.\d{1,2})?$/.test(priceText) &&
+        Number.isFinite(segmentPrice) &&
+        segmentPrice > 0
+
+      if (!validPrice) {
+        priceComplete = false
+      } else if (priceComplete) {
+        cumulativePrice += segmentPrice
+      }
+
+      results.push({
+        id: `${fromIndex}-${toIndex}`,
+
+        fromIndex,
+        toIndex,
+
+        fromRouteStopId: getStopId(stops[fromIndex]),
+        toRouteStopId: getStopId(stops[toIndex]),
+
+        fromName: getStopName(
+          stops[fromIndex],
+          fromIndex
+        ),
+
+        toName: getStopName(
+          stops[toIndex],
+          toIndex
+        ),
+
+        price: priceComplete
+          ? cumulativePrice
+          : null,
+      })
+    }
+  }
+
+  return results
 }
 
 function getErrorMessage(error) {
@@ -197,13 +301,12 @@ export default function AgencyTripsPage() {
 
   const [search, setSearch] = useState('')
 
-  const [routeId, setRouteId] = useState('')
+  const [routeIds, setRouteIds] = useState([])
+  const [nextRouteId, setNextRouteId] = useState('')
   const [busId, setBusId] = useState('')
 
   const [departureAt, setDepartureAt] = useState('')
   const [arrivalAt, setArrivalAt] = useState('')
-
-  const [segmentPrices, setSegmentPrices] = useState([])
 
   // ======================================
   // GET AGENCY TRIPS
@@ -227,14 +330,14 @@ export default function AgencyTripsPage() {
     },
 
     refetchInterval: 30000,
-
     retry: 1,
   })
 
   const trips = tripsQuery.data || []
 
   // ======================================
-  // GET AGENCY ROUTES
+  // GET AGENCY ROUTE TEMPLATES
+  // Only routes with all fares configured can be used in a trip.
   // ======================================
 
   const routesQuery = useQuery({
@@ -244,13 +347,14 @@ export default function AgencyTripsPage() {
       const response = await api.get('/agency/routes')
 
       return extractArray(response.data, ['routes'])
-        .filter((route) => route.status === 'active')
+        .filter((route) =>
+          route.status === 'active' &&
+          Number(route.is_fully_priced) === 1
+        )
     },
 
     enabled: showCreateForm,
-
     staleTime: 30000,
-
     retry: 1,
   })
 
@@ -269,77 +373,99 @@ export default function AgencyTripsPage() {
     },
 
     enabled: showCreateForm,
-
     staleTime: 30000,
-
     retry: 1,
   })
 
   const routes = routesQuery.data || []
   const buses = busesQuery.data || []
 
-  const selectedRoute = routes.find(
-    (route) => route.id === routeId
+  const selectedRoutes = routeIds
+    .map((id) => routes.find((route) => route.id === id))
+    .filter(Boolean)
+
+  const lastSelectedRoute = selectedRoutes[selectedRoutes.length - 1] || null
+
+  const availableNextRoutes = routes.filter((route) =>
+    !routeIds.includes(route.id) &&
+    (
+      !lastSelectedRoute ||
+      route.origin_station_id === lastSelectedRoute.destination_station_id
+    )
   )
 
   // ======================================
-  // GET SELECTED ROUTE DETAILS
+  // GET DETAILS FOR EVERY SELECTED ROUTE
+  // Promise.all preserves the selected order.
   // ======================================
 
   const routeDetailsQuery = useQuery({
-    queryKey: ['agency-trip-route-details', routeId],
+    queryKey: ['agency-trip-route-details', routeIds],
 
-    queryFn: async () => {
-      if (Array.isArray(selectedRoute?.stops)) {
-        return selectedRoute
-      }
+    queryFn: async () => Promise.all(
+      routeIds.map(async (id) => {
+        const response = await api.get(`/agency/routes/${id}`)
+        return extractObject(response.data)
+      })
+    ),
 
-      const response = await api.get(
-        `/agency/routes/${routeId}`
-      )
-
-      return extractObject(response.data)
-    },
-
-    enabled: Boolean(routeId) && showCreateForm,
-
+    enabled: routeIds.length > 0 && showCreateForm,
     retry: 1,
   })
 
-  const routeDetails = routeDetailsQuery.data
+  const selectedRouteDetails = routeDetailsQuery.data || []
 
+  // Merge selected source routes into one continuous trip path.
+  // Every next route shares its first station with the previous route's end.
   const routeStops = useMemo(() => {
-    return (
-      routeDetails?.stops ||
-      routeDetails?.routeStops ||
-      routeDetails?.route_stops ||
-      []
-    )
-  }, [routeDetails])
+    const merged = []
 
-  // ======================================
-  // CREATE SEGMENT PRICE INPUTS
-  // ======================================
+    selectedRouteDetails.forEach((route, routeIndex) => {
+      const stops = [
+        ...(route?.stops || route?.routeStops || route?.route_stops || []),
+      ].sort((a, b) =>
+        Number(a.stop_order || 0) - Number(b.stop_order || 0)
+      )
 
-  useEffect(() => {
-    if (!routeId || routeStops.length < 2) {
-      setSegmentPrices([])
-      return
-    }
+      merged.push(...(routeIndex === 0 ? stops : stops.slice(1)))
+    })
 
-    setSegmentPrices(
-      routeStops.slice(0, -1).map((stop, index) => ({
-        fromRouteStopId: getStopId(stop),
-        toRouteStopId: getStopId(routeStops[index + 1]),
-        fromName: stop.station_name || stop.name || 'Station',
-        toName:
-          routeStops[index + 1].station_name ||
-          routeStops[index + 1].name ||
-          'Station',
-        price: '',
+    return merged
+  }, [selectedRouteDetails])
+
+  // Fares come from Routes Management; no fare is entered while creating a trip.
+  const segmentPrices = useMemo(() => {
+    return selectedRouteDetails.flatMap((route) => {
+      const routeName = route?.name || ''
+      const sourcePrices = Array.isArray(route?.segmentPrices)
+        ? route.segmentPrices
+        : []
+
+      return sourcePrices.map((segment) => ({
+        fromRouteStopId: segment.from_route_stop_id,
+        toRouteStopId: segment.to_route_stop_id,
+        fromName: segment.from_station_name || segment.fromName || '',
+        toName: segment.to_station_name || segment.toName || '',
+        price: String(segment.price ?? ''),
+        currency: segment.currency || 'RWF',
+        sourceRouteName: routeName,
       }))
-    )
-  }, [routeId, routeStops])
+    })
+  }, [selectedRouteDetails])
+
+  const routeHasRepeatedStations = useMemo(() => {
+    const stationIds = routeStops
+      .map((stop) => stop.station_id || stop.stationId)
+      .filter(Boolean)
+
+    return new Set(stationIds).size !== stationIds.length
+  }, [routeStops])
+
+  const routeDetailsAreReady =
+    routeIds.length > 0 &&
+    selectedRouteDetails.length === routeIds.length &&
+    routeStops.length >= 2 &&
+    segmentPrices.length === routeStops.length - 1
 
   // ======================================
   // CREATE TRIP MUTATION
@@ -365,11 +491,11 @@ export default function AgencyTripsPage() {
 
       setShowCreateForm(false)
 
-      setRouteId('')
+      setRouteIds([])
+      setNextRouteId('')
       setBusId('')
       setDepartureAt('')
       setArrivalAt('')
-      setSegmentPrices([])
 
       await Promise.all([
         queryClient.invalidateQueries({
@@ -419,43 +545,69 @@ export default function AgencyTripsPage() {
   }, [trips, search])
 
   // ======================================
-  // PRICE SUMMARY
+  // PRICE SUMMARY FROM REGISTERED ROUTES
   // ======================================
 
   const totalPrice = useMemo(() => {
-    return segmentPrices.reduce(
-      (total, segment) => {
-        const value = Number(segment.price)
-
-        return total + (
-          Number.isFinite(value) && value > 0
-            ? value
-            : 0
-        )
-      },
-      0
-    )
+    return segmentPrices.reduce((total, segment) => {
+      const value = Number(segment.price)
+      return total + (
+        Number.isFinite(value) && value > 0
+          ? value
+          : 0
+      )
+    }, 0)
   }, [segmentPrices])
 
-  const invalidPriceCount = segmentPrices.filter(
-    (segment) =>
-      !segment.price ||
-      !Number.isFinite(Number(segment.price)) ||
-      Number(segment.price) <= 0
-  ).length
+  const invalidPriceCount = segmentPrices.filter((segment) => {
+    const price = String(segment.price ?? '').trim()
+    const numericPrice = Number(price)
 
-  // ======================================
-  // UPDATE SEGMENT PRICE
-  // ======================================
-
-  function updateSegmentPrice(index, value) {
-    setSegmentPrices((current) =>
-      current.map((segment, segmentIndex) =>
-        segmentIndex === index
-          ? { ...segment, price: value }
-          : segment
-      )
+    return (
+      !/^\d{1,10}(?:\.\d{1,2})?$/.test(price) ||
+      !Number.isFinite(numericPrice) ||
+      numericPrice <= 0 ||
+      numericPrice > 9999999999.99 ||
+      segment.currency !== 'RWF'
     )
+  }).length
+
+  const generatedSubRoutes = useMemo(() => {
+    return buildSubRoutes(routeStops, segmentPrices)
+  }, [routeStops, segmentPrices])
+
+  // ======================================
+  // SELECT / REMOVE SOURCE ROUTES
+  // ======================================
+
+  function addRouteToTrip() {
+    if (routeIds.length >= 20) {
+      toast.error(
+        isEN
+          ? 'A trip can contain at most 20 registered routes.'
+          : 'Urugendo ntirushobora kurenza routes 20.'
+      )
+      return
+    }
+
+    const route = availableNextRoutes.find((item) => item.id === nextRouteId)
+
+    if (!route) {
+      toast.error(
+        isEN
+          ? 'Choose a route that connects to the previous route.'
+          : 'Hitamo inzira ihurira n’aho inzira ibanza irangirira.'
+      )
+      return
+    }
+
+    setRouteIds((current) => [...current, route.id])
+    setNextRouteId('')
+  }
+
+  function removeLastRoute() {
+    setRouteIds((current) => current.slice(0, -1))
+    setNextRouteId('')
   }
 
   // ======================================
@@ -465,11 +617,20 @@ export default function AgencyTripsPage() {
   function handleCreateTrip(event) {
     event.preventDefault()
 
-    if (!routeId || !busId) {
+    if (routeIds.length === 0 || !busId) {
       toast.error(
         isEN
-          ? 'Select a route and a bus.'
-          : 'Hitamo route n’imodoka.'
+          ? 'Select at least one connected route and a bus.'
+          : 'Hitamo routes nibura imwe n’imodoka.'
+      )
+      return
+    }
+
+    if (routeDetailsQuery.isLoading || routeDetailsQuery.isError) {
+      toast.error(
+        isEN
+          ? 'Wait until all selected route details have loaded.'
+          : 'Banza utegereze ko amakuru ya routes wahisemo yuzura.'
       )
       return
     }
@@ -495,9 +656,7 @@ export default function AgencyTripsPage() {
       return
     }
 
-    if (
-      new Date(departureAt).getTime() <= Date.now()
-    ) {
+    if (new Date(departureAt).getTime() <= Date.now()) {
       toast.error(
         isEN
           ? 'Departure must be in the future.'
@@ -506,20 +665,20 @@ export default function AgencyTripsPage() {
       return
     }
 
-    if (routeStops.length < 2) {
+    if (!routeDetailsAreReady) {
       toast.error(
         isEN
-          ? 'The selected route needs at least two stops.'
-          : 'Route wahisemo igomba kuba ifite amagaraje nibura abiri.'
+          ? 'Every selected route must have complete stops and saved fares.'
+          : 'Buri route wahisemo igomba kuba ifite amagaraje n’ibiciro byuzuye.'
       )
       return
     }
 
-    if (segmentPrices.length !== routeStops.length - 1) {
+    if (routeHasRepeatedStations) {
       toast.error(
         isEN
-          ? 'Route segment prices are incomplete.'
-          : 'Ibiciro bya buri gice cy’inzira ntibyujujwe.'
+          ? 'The selected routes create a repeated station or loop.'
+          : 'Routes wahisemo zisubiramo gare imwe. Ongera uzitondeke.'
       )
       return
     }
@@ -527,28 +686,18 @@ export default function AgencyTripsPage() {
     if (invalidPriceCount > 0) {
       toast.error(
         isEN
-          ? 'Enter a valid price for every route segment.'
-          : 'Shyiramo igiciro cyemewe kuri buri gice cy’inzira.'
+          ? 'One or more registered route fares are invalid.'
+          : 'Hari igiciro kitari cyo muri routes wahisemo. Banza ugikosore muri Routes Management.'
       )
       return
     }
 
-    const payload = {
-      routeId,
+    createTripMutation.mutate({
+      routeIds,
       busId,
-
-      // datetime-local values are local wall-clock times.
       departureAt,
       arrivalAt,
-
-      segmentPrices: segmentPrices.map((segment) => ({
-        fromRouteStopId: segment.fromRouteStopId,
-        toRouteStopId: segment.toRouteStopId,
-        price: segment.price,
-      })),
-    }
-
-    createTripMutation.mutate(payload)
+    })
   }
 
   // ======================================
@@ -559,12 +708,11 @@ export default function AgencyTripsPage() {
     if (createTripMutation.isPending) return
 
     setShowCreateForm(false)
-
-    setRouteId('')
+    setRouteIds([])
+    setNextRouteId('')
     setBusId('')
     setDepartureAt('')
     setArrivalAt('')
-    setSegmentPrices([])
   }
 
   // ======================================
@@ -715,8 +863,8 @@ export default function AgencyTripsPage() {
 
               <p className="mt-1 text-sm text-slate-500">
                 {isEN
-                  ? 'Choose a route, bus, schedule and segment prices.'
-                  : 'Hitamo inzira, imodoka, amasaha n’ibiciro bya buri gice.'}
+                  ? 'Choose a bus and connect the registered routes in travel order.'
+                  : 'Hitamo imodoka, uhuze routes z’ikigo mu buryo imodoka izazinyuramo.'}
               </p>
             </div>
 
@@ -766,52 +914,21 @@ export default function AgencyTripsPage() {
               </div>
             )}
 
-            {/* ROUTE AND BUS */}
+            {/* BUS AND CONNECTED ROUTES */}
 
             <div className="grid gap-5 md:grid-cols-2">
 
               <FormField
-                label={isEN ? 'Select route' : 'Hitamo inzira'}
-              >
-                <select
-                  value={routeId}
-                  onChange={(event) => {
-                    setRouteId(event.target.value)
-                    setSegmentPrices([])
-                  }}
-                  required
-                  disabled={
-                    routesQuery.isLoading ||
-                    routesQuery.isError ||
-                    createTripMutation.isPending
-                  }
-                  className={selectClass}
-                >
-                  <option value="">
-                    {routesQuery.isLoading
-                      ? (isEN ? 'Loading routes...' : 'Turimo kuzana inzira...')
-                      : (isEN ? 'Choose a route' : 'Hitamo inzira')}
-                  </option>
-
-                  {routes.map((route) => (
-                    <option
-                      key={route.id}
-                      value={route.id}
-                    >
-                      {route.name}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-
-              <FormField
                 label={isEN ? 'Select bus' : 'Hitamo imodoka'}
+                hint={
+                  isEN
+                    ? 'Only active buses registered by your agency are shown.'
+                    : 'Hano hagaragara imodoka active ikigo cyawe cyamaze kwinjiza.'
+                }
               >
                 <select
                   value={busId}
-                  onChange={(event) =>
-                    setBusId(event.target.value)
-                  }
+                  onChange={(event) => setBusId(event.target.value)}
                   required
                   disabled={
                     busesQuery.isLoading ||
@@ -827,37 +944,147 @@ export default function AgencyTripsPage() {
                   </option>
 
                   {buses.map((bus) => (
-                    <option
-                      key={bus.id}
-                      value={bus.id}
-                    >
+                    <option key={bus.id} value={bus.id}>
                       {bus.bus_name} — {bus.plate_number}
                     </option>
                   ))}
                 </select>
               </FormField>
 
+              <FormField
+                label={isEN ? 'Add registered route' : 'Ongeraho route yanditswe'}
+                hint={
+                  routeIds.length === 0
+                    ? (isEN
+                      ? 'Choose the first route for this trip.'
+                      : 'Banza uhitemo route imodoka izaheraho.')
+                    : (isEN
+                      ? `Next route must start at ${lastSelectedRoute?.destination_station_name || 'the previous destination'}.`
+                      : `Route ikurikira igomba gutangirira kuri ${lastSelectedRoute?.destination_station_name || 'aho ibanza irangirira'}.`)
+                }
+              >
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <select
+                    value={nextRouteId}
+                    onChange={(event) => setNextRouteId(event.target.value)}
+                    disabled={
+                      routesQuery.isLoading ||
+                      routesQuery.isError ||
+                      availableNextRoutes.length === 0 ||
+                      createTripMutation.isPending
+                    }
+                    className={selectClass}
+                  >
+                    <option value="">
+                      {routesQuery.isLoading
+                        ? (isEN ? 'Loading routes...' : 'Turimo kuzana routes...')
+                        : availableNextRoutes.length === 0
+                          ? (routeIds.length === 0
+                            ? (isEN ? 'No priced routes available' : 'Nta routes zifite ibiciro zihari')
+                            : (isEN ? 'No route continues from here' : 'Nta route ihari ihereye aha'))
+                          : (isEN ? 'Choose route' : 'Hitamo route')}
+                    </option>
+
+                    {availableNextRoutes.map((route) => (
+                      <option key={route.id} value={route.id}>
+                        {route.name} · {route.origin_station_name} → {route.destination_station_name} · {formatMoney(route.route_price)}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={addRouteToTrip}
+                    disabled={!nextRouteId || routeIds.length >= 20 || createTripMutation.isPending}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Plus size={17} />
+                    {isEN ? 'Add route' : 'Ongeraho'}
+                  </button>
+                </div>
+              </FormField>
+
             </div>
 
-            {/* ROUTE DETAIL LOADING */}
-
-            {routeId && routeDetailsQuery.isLoading && (
-              <div className="flex items-center gap-2 text-sm text-slate-500">
-                <RefreshCw
-                  size={16}
-                  className="animate-spin"
-                />
-
+            {routesQuery.data?.length === 0 && !routesQuery.isLoading && !routesQuery.isError && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
                 {isEN
-                  ? 'Loading route stops...'
-                  : 'Turimo kuzana amagaraje y’inzira...'}
+                  ? 'No active routes with complete fares were found. Register routes and their fares in Routes Management first.'
+                  : 'Nta routes active zifite ibiciro byuzuye ziraboneka. Banza uzishyire muri Routes Management.'}
               </div>
             )}
 
-            {routeId && routeDetailsQuery.isError && (
+            {/* SELECTED ROUTE SEQUENCE */}
+
+            {routeIds.length > 0 && (
+              <div className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 dark:border-blue-500/20 dark:bg-blue-500/5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+                      {isEN ? 'Trip route sequence' : 'Uruhererekane rwa routes z’urugendo'}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      {isEN
+                        ? 'Routes are used in the exact order shown below.'
+                        : 'Routes zizakoreshwa uko zikurikirana hano.'}
+                    </p>
+                  </div>
+
+                  <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                    {routeIds.length} {isEN ? 'routes' : 'routes'}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {selectedRoutes.map((route, index) => (
+                    <div key={route.id} className="flex items-center gap-3 rounded-xl border border-white bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-extrabold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{route.name}</p>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {route.origin_station_name} → {route.destination_station_name}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-sm font-extrabold text-blue-700 dark:text-blue-300">
+                        {formatMoney(route.route_price)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {isEN
+                      ? 'The next route must begin where the previous route ends.'
+                      : 'Route ikurikira igomba gutangirira aho iyibanza yarangiriye.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={removeLastRoute}
+                    disabled={createTripMutation.isPending}
+                    className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/20"
+                  >
+                    <X size={14} />
+                    {isEN ? 'Remove last route' : 'Kuraho iya nyuma'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ROUTE DETAILS LOADING / ERROR */}
+
+            {routeIds.length > 0 && routeDetailsQuery.isLoading && (
+              <div className="flex items-center gap-2 text-sm text-slate-500">
+                <RefreshCw size={16} className="animate-spin" />
+                {isEN ? 'Loading selected route details and fares...' : 'Turimo kuzana amagaraje n’ibiciro bya routes wahisemo...'}
+              </div>
+            )}
+
+            {routeIds.length > 0 && routeDetailsQuery.isError && (
               <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/20 dark:text-red-300">
                 {getErrorMessage(routeDetailsQuery.error)}
-
                 <button
                   type="button"
                   onClick={() => routeDetailsQuery.refetch()}
@@ -868,44 +1095,39 @@ export default function AgencyTripsPage() {
               </div>
             )}
 
-            {/* SELECTED ROUTE STOPS */}
+            {/* COMBINED STATION PATH */}
 
             {routeStops.length > 0 && (
-
               <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900">
-
-                <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  {isEN ? 'Selected route stops' : 'Amagaraje y’inzira wahisemo'}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2">
-
-                  {routeStops.map((stop, index) => (
-
-                    <div
-                      key={getStopId(stop) || index}
-                      className="flex items-center gap-2"
-                    >
-
-                      <span className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        {stop.station_name ||
-                          stop.name ||
-                          'Station'}
-                      </span>
-
-                      {index < routeStops.length - 1 && (
-                        <ArrowRight
-                          size={14}
-                          className="text-blue-600"
-                        />
-                      )}
-
-                    </div>
-
-                  ))}
-
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                    {isEN ? 'Full trip path' : 'Amagaraje yose imodoka izanyuramo'}
+                  </p>
+                  <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                    {routeStops.length} stops
+                  </span>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2">
+                  {routeStops.map((stop, index) => (
+                    <div key={`${getStopId(stop) || stop.station_id || index}-${index}`} className="flex items-center gap-2">
+                      <span className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        {getStopName(stop, index)}
+                      </span>
+                      {index < routeStops.length - 1 && (
+                        <ArrowRight size={14} className="text-blue-600" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {routeHasRepeatedStations && (
+                  <p className="mt-3 text-xs font-semibold text-red-600 dark:text-red-400">
+                    {isEN
+                      ? 'This route sequence visits a station more than once. Remove or replace a route.'
+                      : 'Uruhererekane rwa routes rusubiramo gare. Kuraho cyangwa uhindure route.'}
+                  </p>
+                )}
               </div>
             )}
 
@@ -946,107 +1168,84 @@ export default function AgencyTripsPage() {
 
             </div>
 
-            {/* SEGMENT PRICES */}
+            {/* REGISTERED ROUTE FARES / TOTAL PRICE */}
 
-            {routeId && routeStops.length >= 2 && (
-
-              <div className="space-y-4">
-
-                <div>
-                  <h3 className="font-extrabold">
-                    {isEN
-                      ? 'Route segment prices'
-                      : 'Ibiciro bya buri gice cy’inzira'}
-                  </h3>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    {isEN
-                      ? 'Enter the fare for each adjacent pair of stations. The full route price is calculated automatically.'
-                      : 'Shyiramo igiciro hagati ya gare ebyiri zikurikirana. Igiciro cy’inzira yose kizibarwa na system.'}
-                  </p>
-                </div>
-
-                {segmentPrices.map((segment, index) => (
-
-                  <div
-                    key={`${segment.fromRouteStopId}-${segment.toRouteStopId}`}
-                    className="grid gap-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-700 sm:grid-cols-[1fr_190px]"
-                  >
-
-                    <div className="flex items-center gap-3">
-
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-                        <MapPin size={19} />
-                      </div>
-
-                      <div className="min-w-0">
-
-                        <p className="text-sm font-bold text-slate-900 dark:text-white">
-                          {segment.fromName}
-                          {' → '}
-                          {segment.toName}
-                        </p>
-
-                        <p className="mt-1 text-xs text-slate-500">
-                          {isEN
-                            ? `Segment ${index + 1}`
-                            : `Igice cya ${index + 1}`}
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                    <FormField
-                      label={isEN ? 'Price (RWF)' : 'Igiciro (RWF)'}
-                    >
-                      <input
-                        type="number"
-                        min="0.01"
-                        max="9999999999.99"
-                        step="0.01"
-                        value={segment.price}
-                        onChange={(event) =>
-                          updateSegmentPrice(
-                            index,
-                            event.target.value
-                          )
-                        }
-                        placeholder="0.00"
-                        required
-                        disabled={createTripMutation.isPending}
-                        className={inputClass}
-                      />
-                    </FormField>
-
-                  </div>
-
-                ))}
-
-                {/* TOTAL FARE */}
-
-                <div className="flex flex-col justify-between gap-2 rounded-2xl bg-blue-50 p-5 dark:bg-blue-500/10 sm:flex-row sm:items-center">
-
+            {routeDetailsAreReady && (
+              <div className="space-y-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
-                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
-                      {isEN
-                        ? 'Full route price'
-                        : 'Igiciro cy’inzira yose'}
-                    </p>
-
+                    <h3 className="font-extrabold text-slate-900 dark:text-white">
+                      {isEN ? 'Saved route fares' : 'Ibiciro byabitswe kuri routes'}
+                    </h3>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       {isEN
-                        ? 'Automatically calculated from segment prices'
-                        : 'Kibarwa hashingiwe ku biciro by’ibice byose'}
+                        ? 'These fares were registered in Routes Management. They are not entered again for each trip.'
+                        : 'Ibi biciro byashyizwe muri Routes Management. Ntabwo byongera kwandikwa buri gihe ukoze urugendo.'}
                     </p>
                   </div>
-
                   <p className="text-2xl font-extrabold text-blue-700 dark:text-blue-300">
                     {formatMoney(totalPrice)}
                   </p>
-
                 </div>
 
+                <div className="space-y-2">
+                  {segmentPrices.map((segment, index) => (
+                    <div key={`${segment.fromRouteStopId}-${segment.toRouteStopId}-${index}`} className="flex flex-col justify-between gap-2 rounded-xl bg-slate-50 px-3 py-3 dark:bg-slate-900 sm:flex-row sm:items-center">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">
+                            {segment.fromName} → {segment.toName}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            {segment.sourceRouteName}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-sm font-extrabold text-blue-700 dark:text-blue-300">
+                        {formatMoney(segment.price, segment.currency)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border border-blue-100 dark:border-blue-500/20">
+                  <div className="flex flex-col justify-between gap-2 border-b border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center">
+                    <div>
+                      <h3 className="font-extrabold text-slate-900 dark:text-white">
+                        {isEN ? 'Passenger sub-routes and fares' : 'Sub-routes n’ibiciro abagenzi bazabona'}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {isEN
+                          ? 'GendaCom adds consecutive fares to calculate the fare between any two stops.'
+                          : 'GendaCom iteranya ibiciro bikurikirana kugira ngo ibare aho umugenzi ava n’aho ajya.'}
+                      </p>
+                    </div>
+                    <span className="w-fit rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                      {generatedSubRoutes.length} {isEN ? 'journeys' : 'ingendo'}
+                    </span>
+                  </div>
+
+                  <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+                    {generatedSubRoutes.map((subRoute, index) => (
+                      <div key={subRoute.id} className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center">
+                        <p className="min-w-0 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                          <span className="mr-2 text-xs text-slate-400">{index + 1}.</span>
+                          {subRoute.fromName}
+                          <ArrowRight size={14} className="mx-2 inline text-blue-600" />
+                          {subRoute.toName}
+                        </p>
+                        <span className="pl-6 text-sm font-extrabold text-blue-700 dark:text-blue-300 sm:pl-0">
+                          {subRoute.price !== null
+                            ? formatMoney(subRoute.price)
+                            : (isEN ? 'Fare unavailable' : 'Igiciro ntikiboneka')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1070,9 +1269,10 @@ export default function AgencyTripsPage() {
                   routesQuery.isLoading ||
                   busesQuery.isLoading ||
                   routeDetailsQuery.isLoading ||
-                  !routeId ||
+                  routeIds.length === 0 ||
                   !busId ||
-                  routeStops.length < 2 ||
+                  !routeDetailsAreReady ||
+                  routeHasRepeatedStations ||
                   invalidPriceCount > 0
                 }
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"

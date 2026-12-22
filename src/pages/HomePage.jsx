@@ -308,7 +308,7 @@ function HomePage() {
     params.set('destinationName', destinationStation.name)
 
     if (travelDate) {
-      params.set('itariki', travelDate)
+      params.set('date', travelDate)
     }
 
     navigate(`/ingendo?${params.toString()}`)

@@ -1,9 +1,9 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import {
   AlertCircle,
@@ -488,12 +488,121 @@ export default function TripsPage() {
   const { language } = useLanguage()
 
   const isEN = language === 'EN'
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const queryOriginId = searchParams.get('originStationId') || ''
+  const queryDestinationId = searchParams.get('destinationStationId') || ''
+  const queryDate = searchParams.get('date') || searchParams.get('itariki') || ''
+
+  const [originStationId, setOriginStationId] = useState(queryOriginId)
+  const [destinationStationId, setDestinationStationId] = useState(queryDestinationId)
+  const [travelDate, setTravelDate] = useState(queryDate)
+  const [searchSubmitted, setSearchSubmitted] = useState(
+    Boolean(queryOriginId && queryDestinationId)
+  )
+  const [searchError, setSearchError] = useState('')
 
   const [selectedAgencyId, setSelectedAgencyId] =
     useState('')
 
   const [agencySearch, setAgencySearch] =
     useState('')
+
+  // Keep the search form in sync when a passenger arrives from the homepage.
+  useEffect(() => {
+    setOriginStationId(queryOriginId)
+    setDestinationStationId(queryDestinationId)
+    setTravelDate(queryDate)
+    setSearchSubmitted(Boolean(queryOriginId && queryDestinationId))
+    setSearchError('')
+  }, [queryOriginId, queryDestinationId, queryDate])
+
+  // ======================================
+  // GET ACTIVE STATIONS FOR SEARCH
+  // ======================================
+
+  const stationsQuery = useQuery({
+    queryKey: ['trip-search-stations'],
+    queryFn: async () => {
+      const response = await api.get('/stations')
+      return Array.isArray(response.data?.data)
+        ? response.data.data
+        : []
+    },
+    staleTime: 60000,
+    retry: 1,
+  })
+
+  const stations = stationsQuery.data || []
+
+  // ======================================
+  // SEARCH AVAILABLE TRIPS AND FARES
+  // The API calculates each fare from the selected boarding/alighting stops.
+  // ======================================
+
+  const searchTripsQuery = useQuery({
+    queryKey: [
+      'passenger-trip-search',
+      originStationId,
+      destinationStationId,
+      travelDate,
+    ],
+    queryFn: async () => {
+      const params = {
+        originStationId,
+        destinationStationId,
+      }
+      if (travelDate) params.date = travelDate
+
+      const response = await api.get('/trips/search', { params })
+      return Array.isArray(response.data?.data)
+        ? response.data.data
+        : []
+    },
+    enabled: Boolean(
+      searchSubmitted &&
+      originStationId &&
+      destinationStationId &&
+      originStationId !== destinationStationId
+    ),
+    retry: 1,
+  })
+
+  const searchTrips = searchTripsQuery.data || []
+
+  const today = new Date()
+  const minTravelDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-')
+
+  function handleTripSearch(event) {
+    event.preventDefault()
+    setSearchError('')
+
+    if (!originStationId || !destinationStationId) {
+      setSearchError(isEN
+        ? 'Choose both your departure and destination stations.'
+        : 'Hitamo aho uva n’aho ujya.')
+      return
+    }
+
+    if (originStationId === destinationStationId) {
+      setSearchError(isEN
+        ? 'Departure and destination must be different.'
+        : 'Aho uva n’aho ujya ntibigomba kuba ari hamwe.')
+      return
+    }
+
+    const nextParams = new URLSearchParams()
+    nextParams.set('originStationId', originStationId)
+    nextParams.set('destinationStationId', destinationStationId)
+    if (travelDate) nextParams.set('date', travelDate)
+
+    setSearchSubmitted(true)
+    setSearchParams(nextParams)
+  }
 
   // ======================================
   // GET VERIFIED AGENCIES
@@ -619,14 +728,190 @@ export default function TripsPage() {
 
         <p className="mt-4 leading-7 text-slate-500 dark:text-slate-400">
           {isEN
-            ? 'Choose a verified agency to explore its routes, schedules and ticket prices.'
-            : 'Hitamo ikigo cyemejwe kugira ngo urebe inzira zacyo, amasaha y’ingendo n’ibiciro by’amatike.'}
+            ? 'Search by your departure and destination to see the fare for your exact journey, or browse verified agencies below.'
+            : 'Shakisha ukoresheje aho uva n’aho ujya kugira ngo ubone igiciro nyacyo, cyangwa urebe ibigo byemejwe biri hasi.'}
         </p>
 
       </div>
 
       {/* ==================================
-          AGENCY SELECTION
+          PASSENGER SEARCH BY STATIONS
+      ================================== */}
+
+      <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm dark:border-blue-500/20 dark:bg-[#111827] sm:p-6">
+        <div className="mb-5">
+          <p className="text-xs font-bold uppercase tracking-wide text-blue-600">
+            {isEN ? 'SEARCH BY DESTINATION' : 'SHAKISHA UKURIKIJE AHO UJYA'}
+          </p>
+          <h2 className="mt-2 text-xl font-extrabold text-slate-900 dark:text-white">
+            {isEN ? 'Where are you travelling?' : 'Urashaka kujya he?'}
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {isEN
+              ? 'Choose your departure and destination. The fare will match the exact part of the trip.'
+              : 'Hitamo aho uva n’aho ujya. Igiciro kizabarwa hakurikijwe igice cy’urugendo ushaka gukora.'}
+          </p>
+        </div>
+
+        <form onSubmit={handleTripSearch} className="grid gap-4 md:grid-cols-[1fr_1fr_190px_auto] md:items-end">
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {isEN ? 'Departure station' : 'Aho uva'}
+            </label>
+            <select
+              value={originStationId}
+              onChange={(event) => {
+                setOriginStationId(event.target.value)
+                setSearchSubmitted(false)
+              }}
+              required
+              disabled={stationsQuery.isLoading || stationsQuery.isError}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="">{isEN ? 'Select departure' : 'Hitamo aho uva'}</option>
+              {stations.map((station) => (
+                <option key={station.id} value={station.id}>
+                  {station.name}{station.city ? ` — ${station.city}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {isEN ? 'Destination station' : 'Aho ujya'}
+            </label>
+            <select
+              value={destinationStationId}
+              onChange={(event) => {
+                setDestinationStationId(event.target.value)
+                setSearchSubmitted(false)
+              }}
+              required
+              disabled={stationsQuery.isLoading || stationsQuery.isError}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="">{isEN ? 'Select destination' : 'Hitamo aho ujya'}</option>
+              {stations.map((station) => (
+                <option key={station.id} value={station.id}>
+                  {station.name}{station.city ? ` — ${station.city}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {isEN ? 'Travel date' : 'Itariki y’urugendo'}
+            </label>
+            <input
+              type="date"
+              min={minTravelDate}
+              value={travelDate}
+              onChange={(event) => {
+                setTravelDate(event.target.value)
+                setSearchSubmitted(false)
+              }}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={stationsQuery.isLoading || stationsQuery.isError}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Search size={17} />
+            {isEN ? 'Find trips' : 'Shaka ingendo'}
+          </button>
+        </form>
+
+        {stationsQuery.isLoading && (
+          <p className="mt-3 text-sm text-slate-500">{isEN ? 'Loading stations...' : 'Turimo kuzana amagaraje...'}</p>
+        )}
+        {stationsQuery.isError && (
+          <p className="mt-3 text-sm text-red-600">{isEN ? 'Unable to load stations.' : 'Ntibyashobotse kuzana amagaraje.'}</p>
+        )}
+        {searchError && (
+          <p className="mt-3 text-sm font-semibold text-red-600">{searchError}</p>
+        )}
+
+        {searchSubmitted && (
+          <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-extrabold text-slate-900 dark:text-white">
+                {isEN ? 'Matching trips and ticket prices' : 'Ingendo zihuye n’aho ugiye n’ibiciro by’amatike'}
+              </h3>
+              <span className="text-xs font-semibold text-slate-500">
+                {searchTrips.length} {isEN ? 'results' : 'byabonetse'}
+              </span>
+            </div>
+
+            {searchTripsQuery.isLoading && (
+              <div className="flex items-center gap-2 py-8 text-sm text-slate-500">
+                <RefreshCw size={17} className="animate-spin" />
+                {isEN ? 'Searching trips...' : 'Turimo gushaka ingendo...'}
+              </div>
+            )}
+
+            {searchTripsQuery.isError && (
+              <div className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/20 dark:text-red-300">
+                {searchTripsQuery.error?.response?.data?.message || (isEN ? 'Could not search trips.' : 'Ntibyashobotse gushaka ingendo.')}
+                <button type="button" onClick={() => searchTripsQuery.refetch()} className="ml-2 font-bold underline">
+                  {isEN ? 'Retry' : 'Ongera'}
+                </button>
+              </div>
+            )}
+
+            {!searchTripsQuery.isLoading && !searchTripsQuery.isError && searchTrips.length === 0 && (
+              <div className="mt-4 rounded-xl bg-slate-50 p-5 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                {isEN
+                  ? 'No trips were found for these stations and date. Try another date or destination.'
+                  : 'Nta rugendo rubonetse kuri aya magaraje n’iyi tariki. Gerageza indi tariki cyangwa ahandi ujya.'}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-3">
+              {searchTrips.map((trip) => {
+                const seatUrl = `/ingendo/${trip.trip_id}/intebe?boardingRouteStopId=${encodeURIComponent(trip.boarding_route_stop_id)}&alightingRouteStopId=${encodeURIComponent(trip.alighting_route_stop_id)}`
+
+                return (
+                  <article key={trip.trip_id} className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="font-extrabold text-slate-900 dark:text-white">{trip.origin_station_name} → {trip.destination_station_name}</h4>
+                        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">{trip.agency_name}</span>
+                      </div>
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        {trip.bus_name} · {trip.plate_number} · {formatDate(trip.departure_at, isEN)}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {isEN ? 'Arrival' : 'Kugera'}: {formatDate(trip.arrival_at, isEN)}
+                        {' · '}
+                        {trip.available_seats} / {trip.total_seats} {isEN ? 'seats available' : 'imyanya iboneka'}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+                      <div className="text-right">
+                        <p className="text-xs text-slate-500">{isEN ? 'Your fare' : 'Igiciro cyawe'}</p>
+                        <p className="text-xl font-extrabold text-blue-700 dark:text-blue-300">{formatMoney(trip.fare, trip.currency)}</p>
+                      </div>
+                      <Link to={seatUrl} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-bold text-white hover:bg-blue-700">
+                        {isEN ? 'Choose seat' : 'Hitamo intebe'}
+                        <ArrowRight size={15} />
+                      </Link>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* ==================================
+          BROWSE AGENCIES
       ================================== */}
 
       {!selectedAgencyId && (

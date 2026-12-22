@@ -94,6 +94,10 @@ function AgencyAdminLayout() {
       ? 'Routes & Stations'
       : 'Inzira n’amagaraje',
 
+    trips: isEN
+      ? 'Trips & Schedules'
+      : 'Ingendo n’amasaha',
+
     paymentMethods: isEN
       ? 'Payment Methods'
       : 'Uburyo bwo kwishyura',
@@ -174,6 +178,12 @@ function AgencyAdminLayout() {
           label: text.routes,
           icon: Route,
           path: '/agency/center/routes',
+        },
+
+        {
+          label: text.trips,
+          icon: CalendarClock,
+          path: '/agency/center/trips',
         },
       ],
     },
