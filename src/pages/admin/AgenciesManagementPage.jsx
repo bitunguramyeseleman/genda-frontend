@@ -24,6 +24,8 @@ import {
   CalendarDays,
   FileText,
   LoaderCircle,
+  UserPlus,
+  Copy,
 } from 'lucide-react'
 
 import { toast } from 'sonner'
@@ -111,6 +113,75 @@ function AgencyDetails({
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
 
+  const [inviteFormOpen, setInviteFormOpen] = useState(false)
+  const [inviteeName, setInviteeName] = useState('')
+  const [inviteePhone, setInviteePhone] = useState('')
+  const [inviteeEmail, setInviteeEmail] = useState('')
+  const [invitationUrl, setInvitationUrl] = useState('')
+
+  const invitationMutation = useMutation({
+    mutationFn: async () => {
+      const response = await api.post(
+        `/admin/agencies/${agencyId}/admin-invitations`,
+        {
+          invitee_name: inviteeName.trim(),
+          invitee_phone: inviteePhone.trim(),
+          invitee_email: inviteeEmail.trim() || null,
+        }
+      )
+
+      return response.data.data
+    },
+    onSuccess: (invitation) => {
+      setInvitationUrl(invitation.invitation_url || '')
+      setInviteFormOpen(false)
+      toast.success(
+        isEN
+          ? 'Agency Admin invitation created. Share the link with the invited person.'
+          : 'Ubutumire bwa Agency Admin bwakozwe. Sangiza uwo watumiye iyi link.'
+      )
+    },
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message ||
+        (isEN
+          ? 'Could not create the Agency Admin invitation.'
+          : 'Ntibyashobotse gukora ubutumire bwa Agency Admin.')
+      )
+    },
+  })
+
+  function handleCreateInvitation(event) {
+    event.preventDefault()
+
+    if (inviteeName.trim().length < 2) {
+      toast.error(isEN ? 'Enter the manager’s full name.' : 'Andika amazina y’umuyobozi.')
+      return
+    }
+
+    if (!inviteePhone.trim()) {
+      toast.error(isEN ? 'Enter the manager’s phone number.' : 'Andika telefone y’umuyobozi.')
+      return
+    }
+
+    invitationMutation.mutate()
+  }
+
+  async function copyInvitationUrl() {
+    if (!invitationUrl) return
+
+    try {
+      await navigator.clipboard.writeText(invitationUrl)
+      toast.success(isEN ? 'Invitation link copied.' : 'Link y’ubutumire yakoporowe.')
+    } catch {
+      toast.error(
+        isEN
+          ? 'Could not copy automatically. Select and copy the link manually.'
+          : 'Ntibyashobotse kuyikoporora. Hitamo link uyikoporore n’intoki.'
+      )
+    }
+  }
+
   const text = {
     details: isEN ? 'Agency details' : 'Amakuru y’ikigo',
     loading: isEN ? 'Loading details...' : 'Turimo gufungura amakuru...',
@@ -136,6 +207,16 @@ function AgencyDetails({
     confirmReject: isEN ? 'Confirm rejection' : 'Emeza ko ikigo cyanzwe',
     close: isEN ? 'Close' : 'Funga',
     noValue: isEN ? 'Not provided' : 'Ntabwo byatanzwe',
+    inviteAdmin: isEN ? 'Invite Agency Admin' : 'Tumira Agency Admin',
+    inviteName: isEN ? 'Manager full name' : 'Amazina y’umuyobozi',
+    invitePhone: isEN ? 'Manager phone number' : 'Telefone y’umuyobozi',
+    inviteEmail: isEN ? 'Email (optional)' : 'Imeyili (si ngombwa)',
+    createInvitation: isEN ? 'Create invitation' : 'Kora ubutumire',
+    creatingInvitation: isEN ? 'Creating...' : 'Turimo gukora...',
+    invitationLink: isEN ? 'Invitation link' : 'Link y’ubutumire',
+    invitationExpires: isEN
+      ? 'This link expires in 24 hours. It is not emailed automatically; share it securely with the invited manager.'
+      : 'Iyi link irangira nyuma y’amasaha 24. Ntiyoherezwa kuri email ubwayo; yisangize umuyobozi mu buryo bwizewe.',
   }
 
   function handleReject() {
@@ -343,6 +424,125 @@ function AgencyDetails({
                 </div>
               )}
 
+              {/* AGENCY ADMIN INVITATION FORM */}
+              {inviteFormOpen && data.status === 'approved' && (
+                <form
+                  onSubmit={handleCreateInvitation}
+                  className="mt-6 space-y-4 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-500/20 dark:bg-blue-500/5"
+                >
+                  <div>
+                    <h3 className="font-bold">
+                      {text.inviteAdmin}
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                      {isEN
+                        ? 'Invite a new person to manage this approved agency. The person will create their account using the secure invitation link.'
+                        : 'Tumira umuntu mushya ucunge iki kigo cyemejwe. Azakora konti ye akoresheje link y’ubutumire.'}
+                    </p>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-sm font-semibold">
+                      {text.inviteName}
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        maxLength={150}
+                        autoComplete="name"
+                        value={inviteeName}
+                        onChange={(event) => setInviteeName(event.target.value)}
+                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-normal outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#101E32]"
+                      />
+                    </label>
+
+                    <label className="block text-sm font-semibold">
+                      {text.invitePhone}
+                      <input
+                        type="tel"
+                        required
+                        maxLength={25}
+                        autoComplete="tel"
+                        value={inviteePhone}
+                        onChange={(event) => setInviteePhone(event.target.value)}
+                        placeholder="+250..."
+                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-normal outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#101E32]"
+                      />
+                    </label>
+
+                    <label className="block text-sm font-semibold sm:col-span-2">
+                      {text.inviteEmail}
+                      <input
+                        type="email"
+                        maxLength={190}
+                        autoComplete="email"
+                        value={inviteeEmail}
+                        onChange={(event) => setInviteeEmail(event.target.value)}
+                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-normal outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#101E32]"
+                      />
+                    </label>
+                  </div>
+
+                  <p className="text-xs leading-5 text-amber-700 dark:text-amber-400">
+                    {isEN
+                      ? 'Use a phone number that does not already have a GendaCom account. Existing accounts currently need a separate assignment flow.'
+                      : 'Koresha telefone itarafungurwaho konti ya GendaCom. Konti zisanzweho zisaba ubundi buryo bwo guhabwa uburenganzira.'}
+                  </p>
+
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setInviteFormOpen(false)}
+                      className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-slate-700"
+                    >
+                      {text.cancel}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={invitationMutation.isPending}
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      <UserPlus size={16} />
+                      {invitationMutation.isPending
+                        ? text.creatingInvitation
+                        : text.createInvitation}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* GENERATED INVITATION LINK */}
+              {invitationUrl && (
+                <div className="mt-6 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5">
+                  <div>
+                    <h3 className="font-bold text-emerald-800 dark:text-emerald-300">
+                      {text.invitationLink}
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                      {text.invitationExpires}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      readOnly
+                      value={invitationUrl}
+                      aria-label={text.invitationLink}
+                      onFocus={(event) => event.target.select()}
+                      className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-3 text-xs text-slate-700 outline-none dark:border-emerald-500/20 dark:bg-[#101E32] dark:text-slate-200"
+                    />
+                    <button
+                      type="button"
+                      onClick={copyInvitationUrl}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700"
+                    >
+                      <Copy size={16} />
+                      {isEN ? 'Copy link' : 'Koporora link'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* ACTIONS */}
               <div className="mt-6 flex flex-wrap gap-3 border-t border-slate-200 pt-6 dark:border-slate-800">
 
@@ -373,15 +573,29 @@ function AgencyDetails({
                 )}
 
                 {data.status === 'approved' && (
-                  <button
-                    type="button"
-                    disabled={actionPending}
-                    onClick={() => onAction('suspend', agencyId)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-amber-700 disabled:opacity-50"
-                  >
-                    <Ban size={17} />
-                    {text.suspend}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInvitationUrl('')
+                        setInviteFormOpen((open) => !open)
+                      }}
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
+                    >
+                      <UserPlus size={17} />
+                      {text.inviteAdmin}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={actionPending}
+                      onClick={() => onAction('suspend', agencyId)}
+                      className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-amber-700 disabled:opacity-50"
+                    >
+                      <Ban size={17} />
+                      {text.suspend}
+                    </button>
+                  </>
                 )}
 
                 {data.status === 'suspended' && (

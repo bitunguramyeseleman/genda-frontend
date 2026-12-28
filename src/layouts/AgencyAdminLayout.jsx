@@ -33,6 +33,7 @@ import {
 import { toast } from 'sonner'
 
 import { useLanguage } from '../context/LanguageContext'
+import use3DEffects from '../hooks/use3DEffects'
 import { useAuth } from '../context/AuthContext'
 
 import ThemeToggle from '../components/ThemeToggle'
@@ -44,6 +45,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher'
 
 function AgencyAdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const effectsRef = use3DEffects()
   const [loggingOut, setLoggingOut] = useState(false)
 
   const { language } = useLanguage()
@@ -506,10 +508,6 @@ function AgencyAdminLayout() {
 
             <div className="min-w-0">
 
-              <p className="text-xs text-slate-400">
-                {text.workspace}
-              </p>
-
               <h2 className="truncate text-lg font-extrabold">
                 {text.adminCenter}
               </h2>
@@ -552,7 +550,7 @@ function AgencyAdminLayout() {
 
         {/* PAGE CONTENT */}
 
-        <main className="min-h-[calc(100vh-82px)] p-4 sm:p-6 lg:p-8">
+        <main ref={effectsRef} className="min-h-[calc(100vh-82px)] p-4 sm:p-6 lg:p-8">
 
           <Outlet />
 

@@ -232,12 +232,12 @@ function AgencyAdminPage() {
 
   const text = {
     welcome: isEN
-      ? `Welcome back, ${adminName}`
+      ? `Welcome, ${adminName}`
       : `Murakaza neza, ${adminName}`,
 
     description: isEN
-      ? 'Here is an overview of your agency operations.'
-      : 'Dore incamake y’ibikorwa by’ikigo cyawe.',
+      ? 'Agency overview.'
+      : 'Incamake y’ikigo.',
 
     overview: isEN
       ? 'Agency overview'

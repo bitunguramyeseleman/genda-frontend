@@ -13,10 +13,8 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  ShieldCheck,
   LoaderCircle,
   AlertCircle,
-  Globe,
 } from 'lucide-react'
 
 import { toast } from 'sonner'
@@ -42,14 +40,10 @@ function LoginPage() {
 
   const text = {
     brand: 'GendaCom',
-    tagline: isEN
-      ? 'Your journey starts here.'
-      : 'Urugendo rwawe rutangirira hano.',
+    tagline: isEN ? 'Travel made simple.' : 'Tugendane byoroshye.',
 
     welcome: isEN ? 'Welcome back!' : 'Murakaza neza!',
-    description: isEN
-      ? 'Sign in to continue with GendaCom.'
-      : 'Injira muri konti yawe ukomeze gukoresha GendaCom.',
+    description: isEN ? 'Sign in to GendaCom.' : 'Injira muri GendaCom.',
 
     phone: isEN ? 'Phone number' : 'Numero ya telefone',
     phonePlaceholder: isEN
@@ -73,14 +67,6 @@ function LoginPage() {
       : 'Nta konti ufite?',
 
     register: isEN ? 'Create account' : 'Fungura konti',
-
-    secure: isEN
-      ? 'Secure account access'
-      : 'Kwinjira mu buryo burinzwe',
-
-    secureDescription: isEN
-      ? 'Your account information is protected.'
-      : 'Amakuru ya konti yawe arinzwe.',
 
     invalidPhone: isEN
       ? 'Enter a valid phone number.'
@@ -259,18 +245,11 @@ function LoginPage() {
                   GendaCom
                 </h1>
 
-                <p className="text-xs text-blue-100">
-                  Travel made easy
-                </p>
               </div>
 
             </Link>
 
             <div className="mt-20 max-w-md">
-
-              <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider">
-                {text.secure}
-              </span>
 
               <h2 className="mt-8 text-4xl font-extrabold leading-tight xl:text-5xl">
                 {text.tagline}
@@ -278,32 +257,14 @@ function LoginPage() {
 
               <p className="mt-6 text-base leading-8 text-blue-100">
                 {isEN
-                  ? 'Find your bus, choose your departure time and travel with confidence.'
-                  : 'Shaka imodoka, hitamo isaha yo guhaguruka kandi ugende wizeye.'}
+                  ? 'Find a trip and book a seat.'
+                  : 'Shaka urugendo kandi ubike intebe.'}
               </p>
 
             </div>
 
           </div>
 
-          {/* BOTTOM SECURITY */}
-          <div className="relative z-10 flex items-center gap-3 border-t border-white/20 pt-6">
-
-            <div className="rounded-xl bg-white/10 p-3">
-              <ShieldCheck size={24} />
-            </div>
-
-            <div>
-              <p className="text-sm font-bold">
-                {text.secure}
-              </p>
-
-              <p className="mt-1 text-xs text-blue-100">
-                {text.secureDescription}
-              </p>
-            </div>
-
-          </div>
 
         </div>
 
@@ -328,11 +289,6 @@ function LoginPage() {
 
             {/* HEADING */}
             <div className="mb-9">
-
-              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
-                <Globe size={14} />
-                GendaCom Account
-              </span>
 
               <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">
                 {text.welcome}

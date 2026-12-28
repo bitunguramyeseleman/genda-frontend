@@ -167,10 +167,10 @@ function SuperAdminPage() {
   const isEN = language === 'EN'
 
   const text = {
-    welcome: isEN ? 'Welcome back, Super Admin' : 'Murakaza neza, Admin Mukuru',
+    welcome: isEN ? 'Super Admin' : 'Admin Mukuru',
     description: isEN
-      ? 'Here is an overview of your GendaCom platform.'
-      : 'Dore incamake y’ibikorwa byose bya GendaCom.',
+      ? 'Platform overview.'
+      : 'Incamake ya GendaCom.',
 
     overview: isEN ? 'Platform overview' : 'Incamake ya Platform',
     agencies: isEN ? 'Total agencies' : 'Ibigo byose',
@@ -199,8 +199,8 @@ function SuperAdminPage() {
 
     updated: isEN ? 'Refresh data' : 'Ongera uvugurure amakuru',
     sampleWarning: isEN
-      ? 'Dashboard statistics are retrieved from your database.'
-      : 'Imibare ya dashboard irimo amakuru ava muri database yawe.',
+      ? 'Live database data.'
+      : 'Amakuru yo muri database.',
 
     systemActivity: isEN ? 'System activity' : 'Ibikorwa bya system',
     paymentsAmount: isEN ? 'Successful payment amount' : 'Amafaranga yishyuwe neza',

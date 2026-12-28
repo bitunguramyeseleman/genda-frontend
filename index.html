@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="rw">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="" />
@@ -11,16 +11,14 @@
   rel="stylesheet"
 >
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="GendaCom makes bus travel booking easier in Rwanda. Find trips, compare departure times, and book tickets." />
+    <meta name="description" content="Find bus trips and book tickets in Rwanda." />
     <title>GendaCom | Bus Travel Booking</title>
     <script>
   try {
     const savedTheme = localStorage.getItem('gendacom-theme')
-    const savedLanguage = localStorage.getItem('gendacom-language')
+    const savedLanguage = localStorage.getItem('gendacom-language-v2')
 
-    if (savedLanguage === 'EN') {
-      document.documentElement.lang = 'en'
-    }
+    document.documentElement.lang = savedLanguage === 'KN' ? 'rw' : 'en'
 
     if (savedTheme === 'dark') {
       document.documentElement.classList.add('dark')

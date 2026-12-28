@@ -10,11 +10,14 @@ import { translations } from '../i18n/translations'
 
 const LanguageContext = createContext(null)
 
+const LANGUAGE_STORAGE_KEY = 'gendacom-language-v2'
+
 function getInitialLanguage() {
   try {
-    return localStorage.getItem('gendacom-language') === 'EN' ? 'EN' : 'KN'
+    const savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+    return savedLanguage === 'KN' ? 'KN' : 'EN'
   } catch {
-    return 'KN'
+    return 'EN'
   }
 }
 
@@ -25,13 +28,13 @@ export function LanguageProvider({ children }) {
     document.documentElement.lang = language === 'EN' ? 'en' : 'rw'
 
     try {
-      localStorage.setItem('gendacom-language', language)
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
     } catch {
       // Language selection still works for the current session.
     }
   }, [language])
 
-  const t = (key) => translations[language]?.[key] ?? translations.KN[key] ?? key
+  const t = (key) => translations[language]?.[key] ?? translations.EN[key] ?? key
 
   const value = useMemo(
     () => ({

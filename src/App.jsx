@@ -71,6 +71,10 @@ const AgenciesManagementPage = lazy(
   () => import('./pages/admin/AgenciesManagementPage')
 )
 
+const StationsManagementPage = lazy(
+  () => import('./pages/admin/StationsManagementPage')
+)
+
 // ========================================
 // AGENCY ADMIN PAGES
 // ========================================
@@ -273,6 +277,15 @@ function App() {
             element={
               <Suspense fallback={<PageLoader />}>
                 <AgenciesManagementPage />
+              </Suspense>
+            }
+          />
+
+          <Route
+            path="stations"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <StationsManagementPage />
               </Suspense>
             }
           />
