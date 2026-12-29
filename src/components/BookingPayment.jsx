@@ -29,9 +29,6 @@ import { useLanguage } from '../context/LanguageContext'
 
 import { useNavigate } from 'react-router'
 
-// ========================================
-// BOOKING PAYMENT
-// ========================================
 
 function BookingPayment({
   bookingId,
@@ -45,10 +42,6 @@ function BookingPayment({
 
   const navigate = useNavigate()
 
-  // ======================================
-  // STATES
-  // ======================================
-
   const [selectedMethodId, setSelectedMethodId] = useState('')
 
   const [payment, setPayment] = useState(null)
@@ -61,9 +54,6 @@ function BookingPayment({
 
   const [referenceSubmitted, setReferenceSubmitted] = useState(false)
 
-  // ======================================
-  // TRANSLATIONS
-  // ======================================
 
   const text = {
     title: isEN ? 'Complete your payment' : 'Komeza wishyure',
@@ -193,19 +183,12 @@ function BookingPayment({
       : 'Ntuzigere usangiza undi muntu PIN cyangwa password byawe.',
   }
 
-  // ======================================
-  // GO TO PASSENGER TICKET PAGE
-  // ======================================
-
   function goToTicketPage() {
     navigate(`/amatike/${bookingId}`, {
       replace: true,
     })
   }
 
-  // ======================================
-  // PAYMENT METHODS
-  // ======================================
 
   const methodsQuery = useQuery({
     queryKey: [

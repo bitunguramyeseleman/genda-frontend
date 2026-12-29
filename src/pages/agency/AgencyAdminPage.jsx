@@ -25,10 +25,6 @@ import { useLanguage } from '../../context/LanguageContext'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../lib/api'
 
-// ==========================================
-// FORMAT HELPERS
-// ==========================================
-
 function formatNumber(value) {
   return new Intl.NumberFormat().format(Number(value || 0))
 }
@@ -55,11 +51,6 @@ function formatDate(value, language) {
 function formatMoney(value) {
   return `${formatNumber(value)} RWF`
 }
-
-// ==========================================
-// STAT CARD
-// ==========================================
-
 function StatCard({
   title,
   value,
