@@ -18,6 +18,16 @@ import PageLoader from '../components/PageLoader'
 import WelcomeScreen from '../components/WelcomeScreen'
 import use3DEffects from '../hooks/use3DEffects'
 
+// Sections lift in as you scroll (in browsers that support it)
+const STYLES = `
+@keyframes gc-reveal { from { opacity: 0; transform: perspective(900px) rotateX(10deg) translateY(36px) } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main > * > * { animation: gc-reveal linear backwards; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+`
+
 // Glow that follows the mouse or finger, plus a ripple on each click or tap
 function PointerEffects() {
   const x = useMotionValue(-500)
@@ -105,6 +115,7 @@ function PublicLayout() {
 
   return (
     <div className="relative isolate flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-[#0B1220] dark:text-white">
+      <style>{STYLES}</style>
       <WelcomeScreen />
 
       {/* Floating background shapes */}

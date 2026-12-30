@@ -85,6 +85,7 @@ function FloatingPhoto({ image, title, subtitle, className, duration = 7, delay 
   )
 }
 
+// Umurongo w'amafoto agenda
 function MovingPhotos() {
   const { t } = useLanguage()
 
@@ -220,7 +221,7 @@ function HomePage() {
   }
 
   return (
-    <div className="overflow-hidden">
+    <div className="overflow-x-clip">
 
       {/* FIND A TRIP */}
       <SearchTrip
